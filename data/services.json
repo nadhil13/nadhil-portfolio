@@ -1,0 +1,80 @@
+[
+  {
+    "title": "Software engineering",
+    "who": "Nadhil",
+    "where": "Indonesia",
+    "icon": "💻",
+    "image": "/media/projects/bakerystore.jpg",
+    "image_focus": "50% 20%",
+    "role": "Full-stack web apps · REST API",
+    "stat": "1 award",
+    "stat_label": "from PLN for an app I built",
+    "button_label": "Email me ✉",
+    "button_url": "mailto:nadhil564@gmail.com?subject=Software%20engineering%20internship",
+    "tags": [
+      "React",
+      "TypeScript",
+      "Laravel",
+      "Python"
+    ],
+    "color": "#E8392B"
+  },
+  {
+    "title": "Data & AI",
+    "who": "Nadhil",
+    "where": "Indonesia",
+    "icon": "📊",
+    "image": "/media/projects/gridforecast.jpg",
+    "image_focus": "50% 50%",
+    "role": "Analysis · Machine learning",
+    "stat": "7 courses",
+    "stat_label": "completed in data, Python and AI",
+    "button_label": "Email me ✉",
+    "button_url": "mailto:nadhil564@gmail.com?subject=Data%20%2F%20AI%20internship",
+    "tags": [
+      "Python",
+      "SQL",
+      "Machine Learning",
+      "Fuzzy Logic"
+    ],
+    "color": "#1F9D55"
+  },
+  {
+    "title": "Software QA",
+    "who": "Nadhil",
+    "where": "Indonesia",
+    "icon": "🔍",
+    "image": "/media/projects/performa.jpg",
+    "image_focus": "30% 50%",
+    "role": "Functional · Regression · UAT",
+    "stat": "2+ years",
+    "stat_label": "as software quality lab assistant",
+    "button_label": "Email me ✉",
+    "button_url": "mailto:nadhil564@gmail.com?subject=QA%20internship",
+    "tags": [
+      "Test cases",
+      "Bug reports",
+      "Access checks"
+    ],
+    "color": "#F0459A"
+  },
+  {
+    "title": "Product & business analysis",
+    "who": "Nadhil",
+    "where": "Indonesia",
+    "icon": "🧭",
+    "image": "/media/journey/2026/pln-field.jpg",
+    "image_focus": "50% 45%",
+    "role": "Requirements · KPI · Workflow",
+    "stat": "22 work units",
+    "stat_label": "covered by the KPI platform I built",
+    "button_label": "Email me ✉",
+    "button_url": "mailto:nadhil564@gmail.com?subject=Product%20%2F%20business%20analyst%20internship",
+    "tags": [
+      "Requirements",
+      "Balanced Scorecard",
+      "UAT"
+    ],
+    "color": "#2F5BEA"
+  }
+]

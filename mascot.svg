@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 250" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Paper note character waving hello">
+<g id="legs" stroke="#F1F0EC"><path d="M84 204v24h-13"/><path d="M128 204v24h13"/></g>
+<g id="arm-left" stroke="#F1F0EC"><path d="M42 128q-24 12-20 40"/></g>
+<g id="arm-right" stroke="#F1F0EC" style="transform-origin:172px 122px"><path d="M172 122q28-6 24-46"/><path d="M196 76l-9-13M196 76l1-17M196 76l10-12"/></g>
+<g id="body"><path d="M44 30h96l34 34v142l-13-8-13 8-13-8-13 8-13-8-13 8-13-8-13 8-13-8-13 8-6-4z" fill="#BFE3CC"/><path d="M140 30v34h34z" fill="#8FCBA6"/><path d="M66 158h84M66 172h56" stroke-width="3" stroke-opacity=".35"/></g>
+<g id="eyes"><circle cx="88" cy="100" r="16" fill="#fff" stroke-width="4"/><circle cx="130" cy="100" r="16" fill="#fff" stroke-width="4"/><circle id="pupil-left" cx="88" cy="100" r="7" fill="#111" stroke="none"/><circle id="pupil-right" cx="130" cy="100" r="7" fill="#111" stroke="none"/></g>
+<path id="mouth" d="M98 130q11 12 22 0" stroke-width="4"/>
+</svg>

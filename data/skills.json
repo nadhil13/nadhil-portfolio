@@ -1,0 +1,190 @@
+[
+  {
+    "role": "As a Software Engineer",
+    "toolkit": [
+      "React",
+      "TypeScript",
+      "JavaScript",
+      "Next.js",
+      "Laravel",
+      "Tailwind CSS",
+      "Firebase",
+      "GitHub"
+    ],
+    "hard_skills": [
+      {
+        "title": "Full-stack web development",
+        "detail": "React, Next.js, Laravel and FastAPI"
+      },
+      {
+        "title": "Software architecture",
+        "detail": "patterns studied in the ITPLN software lab"
+      },
+      {
+        "title": "REST API design",
+        "detail": "connecting interfaces to data"
+      },
+      {
+        "title": "Role-based access",
+        "detail": "per-unit data isolation in PERFORMA ITPLN"
+      },
+      {
+        "title": "Debugging & maintenance",
+        "detail": "codebases, websites and repositories"
+      }
+    ],
+    "soft_skills": [
+      "Problem solving",
+      "Documentation",
+      "Leadership"
+    ]
+  },
+  {
+    "role": "As a Data & AI Enthusiast",
+    "toolkit": [
+      "Python",
+      "R",
+      "FastAPI",
+      "Jupyter",
+      "Google Colab",
+      "Google Cloud"
+    ],
+    "hard_skills": [
+      {
+        "title": "Machine learning",
+        "detail": "electricity demand forecasting in GridForecast"
+      },
+      {
+        "title": "Data analysis",
+        "detail": "Python, SQL, R and Excel"
+      },
+      {
+        "title": "Fuzzy logic",
+        "detail": "Sugeno method for electricity audits"
+      },
+      {
+        "title": "Data platforms",
+        "detail": "data science with Microsoft Fabric"
+      },
+      {
+        "title": "Research",
+        "detail": "data analysis for a water filtration study"
+      }
+    ],
+    "soft_skills": [
+      "Statistical thinking",
+      "Research",
+      "Data-driven decisions"
+    ]
+  },
+  {
+    "role": "As a Software QA",
+    "toolkit": [
+      "Git",
+      "GitHub",
+      "Jupyter",
+      "Google Colab",
+      "VS Code"
+    ],
+    "hard_skills": [
+      {
+        "title": "Functional & regression testing",
+        "detail": "every menu and user role"
+      },
+      {
+        "title": "Test case design",
+        "detail": "from workflows and requirements"
+      },
+      {
+        "title": "Bug reporting",
+        "detail": "structured reports and verified fixes"
+      },
+      {
+        "title": "Access verification",
+        "detail": "who can see and do what"
+      },
+      {
+        "title": "Data validation",
+        "detail": "scoring accuracy and evidence checks"
+      }
+    ],
+    "soft_skills": [
+      "Attention to detail",
+      "Systematic",
+      "Analytical"
+    ]
+  },
+  {
+    "role": "As a Product & Business Analyst",
+    "toolkit": [
+      "Figma",
+      "Canva",
+      "Excel",
+      "GitHub"
+    ],
+    "hard_skills": [
+      {
+        "title": "Requirement gathering",
+        "detail": "with stakeholders at PRP ITPLN"
+      },
+      {
+        "title": "Business process analysis",
+        "detail": "from manual steps to digital workflow"
+      },
+      {
+        "title": "KPI & Balanced Scorecard",
+        "detail": "29 indicators, 4 perspectives"
+      },
+      {
+        "title": "Workflow design",
+        "detail": "submit, review, revise, approve"
+      },
+      {
+        "title": "User acceptance testing",
+        "detail": "checking the result with its users"
+      }
+    ],
+    "soft_skills": [
+      "Product thinking",
+      "Stakeholder communication",
+      "Leadership"
+    ]
+  },
+  {
+    "role": "Courses & certifications",
+    "wide": true,
+    "groups": [
+      {
+        "name": "Google",
+        "items": [
+          "Gemini Certified Educator, 2025",
+          "Gemini Certified Student (University), 2025",
+          "Google Cloud Technical Series – Labs: OnAir Edition, 2026"
+        ]
+      },
+      {
+        "name": "Dicoding",
+        "items": [
+          "Belajar Machine Learning untuk Pemula, 2026",
+          "Memulai Pemrograman dengan Python, 2026",
+          "Belajar Dasar Cloud dan Gen AI di AWS, 2026",
+          "Spec-Driven Development dengan Kiro, 2026",
+          "Belajar Penerapan Data Science dengan Microsoft Fabric, 2025",
+          "Akselerasi Karier dan Produktivitas dengan Gemini, 2025",
+          "Belajar Dasar AI, 2025",
+          "Belajar Dasar Pemrograman JavaScript, 2025",
+          "Belajar Dasar Pemrograman Web, 2025"
+        ]
+      },
+      {
+        "name": "Others",
+        "items": [
+          "Python Fundamental for Data Science, DQLab, 2024",
+          "R Fundamental for Data Science, DQLab, 2024",
+          "Coding Camp Software Engineering, RevoU, 2025 & 2026",
+          "Career Management Essentials, IBM SkillsBuild, 2025"
+        ]
+      }
+    ]
+  }
+]

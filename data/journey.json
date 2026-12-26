@@ -1,0 +1,100 @@
+[
+  {
+    "year": 2026,
+    "color": "#E8392B",
+    "cover": "/media/journey/2026/pln-field.jpg",
+    "photos": [
+      {
+        "image": "/media/journey/2026/pln-field.jpg",
+        "caption": "in the field with PLN",
+        "pair_with_next": false
+      },
+      {
+        "image": "/media/journey/2026/pln-award.jpg",
+        "caption": "award from PLN ULP Tabing",
+        "pair_with_next": true
+      },
+      {
+        "image": "/media/journey/2026/himaka-speaker.jpg",
+        "caption": "my turn to be the speaker",
+        "pair_with_next": false
+      }
+    ]
+  },
+  {
+    "year": 2025,
+    "color": "#2F5BEA",
+    "cover": "/media/journey/2025/team-google.jpg",
+    "photos": [
+      {
+        "image": "/media/journey/2025/team-google.jpg",
+        "caption": "#TeamGoogle ✦",
+        "pair_with_next": false
+      },
+      {
+        "image": "/media/journey/2025/google-office.jpg",
+        "caption": "hello, Google!",
+        "pair_with_next": false
+      },
+      {
+        "image": "/media/journey/2025/gsa-graduation.jpg",
+        "caption": "Google Student Ambassador ✦",
+        "pair_with_next": true
+      },
+      {
+        "image": "/media/journey/2025/gsa-bootcamp.jpg",
+        "caption": "AI Mini Bootcamp",
+        "pair_with_next": false
+      },
+      {
+        "image": "/media/journey/2025/gemini-educator.jpg",
+        "caption": "Gemini Certified Educator",
+        "pair_with_next": true
+      },
+      {
+        "image": "/media/journey/2025/ksi-chemistry.jpg",
+        "caption": "silver medal, Chemistry",
+        "pair_with_next": false
+      }
+    ]
+  },
+  {
+    "year": 2024,
+    "color": "#1F9D55",
+    "cover": "/media/journey/2024/olympiad-engineering.jpg",
+    "photos": [
+      {
+        "image": "/media/journey/2024/olympiad-engineering.jpg",
+        "caption": "1st place, Engineering",
+        "pair_with_next": true
+      },
+      {
+        "image": "/media/journey/2024/olympiad-math.jpg",
+        "caption": "2nd place, Mathematics",
+        "pair_with_next": false
+      },
+      {
+        "image": "/media/journey/2024/kcsi-math.jpg",
+        "caption": "gold medal, KCSI",
+        "pair_with_next": true
+      },
+      {
+        "image": "/media/journey/2024/ppp-math.jpg",
+        "caption": "gold medal, Pekan Prestasi Pancasila",
+        "pair_with_next": false
+      }
+    ]
+  },
+  {
+    "year": 2023,
+    "color": "#F0459A",
+    "cover": "/media/journey/2023/global-study-fair.jpg",
+    "photos": [
+      {
+        "image": "/media/journey/2023/global-study-fair.jpg",
+        "caption": "Global Study Fair, online",
+        "pair_with_next": false
+      }
+    ]
+  }
+]

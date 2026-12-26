@@ -1,0 +1,87 @@
+{
+  "full_name": "Muhammad Nadhil Arsy Al-Wafi",
+  "nickname": "Nadhil",
+  "greeting": "Hi, I'm Nadhil! Final-year Informatics Engineering student.",
+  "intro_1": "I build web platforms, machine-learning apps and tools that replace manual work. My latest is PERFORMA ITPLN, a KPI platform covering 29 indicators and 22 work units at my university.",
+  "intro_2": "I'm also a laboratory assistant at the Software Architecture & Quality Lab, a Google Student Ambassador graduate, and a national olympiad medalist. I'm looking for internships in software, data / AI, QA and product.",
+  "city": "Padang, Indonesia",
+  "email": "nadhil564@gmail.com",
+  "photo": "/me.webp",
+  "education": [
+    {
+      "degree": "Bachelor of Informatics Engineering",
+      "school": "Institut Teknologi PLN, Jakarta",
+      "period": "Sep 2023 – Apr 2027 (expected)",
+      "note": "GPA 3.81/4.00"
+    },
+    {
+      "degree": "Senior High School, Science Major",
+      "school": "SMAN 7 Padang",
+      "period": "2020 – 2023",
+      "note": ""
+    }
+  ],
+  "experience": [
+    {
+      "period": "Sep – Dec 2026",
+      "position": "Software Development Intern",
+      "organization": "PRP, Institut Teknologi PLN",
+      "summary": "Built PERFORMA ITPLN, the KPI platform",
+      "url": ""
+    },
+    {
+      "period": "May – Jul 2026",
+      "position": "Personal & Operational Assistant",
+      "organization": "Remote, part-time",
+      "summary": "Testing, debugging, websites and automation workflows",
+      "url": ""
+    },
+    {
+      "period": "Feb 2026",
+      "position": "Intern",
+      "organization": "PLN ULP Tabing, Padang",
+      "summary": "Built the warehouse material-return app",
+      "url": "https://github.com/nadhil13/pln-ulp-tabing"
+    },
+    {
+      "period": "Sep 2025 – Feb 2026",
+      "position": "Google Student Ambassador",
+      "organization": "Google",
+      "summary": "Campus workshops and events on Google AI",
+      "url": ""
+    },
+    {
+      "period": "Aug 2024 – Now",
+      "position": "Laboratory Assistant",
+      "organization": "Software Architecture & Quality Lab, ITPLN",
+      "summary": "Software QA projects and practicum support",
+      "url": ""
+    },
+    {
+      "period": "Nov 2024 – Feb 2025",
+      "position": "Researcher, Water Filtration System",
+      "organization": "Institut Teknologi PLN",
+      "summary": "Data analysis, performance testing, co-authored report",
+      "url": ""
+    }
+  ],
+  "community": [
+    "Speaker, HIMAKA Skill Up Series 2026",
+    "Populix Ambassador",
+    "LDKM 2026 Committee, Ethics & Discipline",
+    "Funtastic HIMAKA 2024, Logistics",
+    "Student Council, Head of Religious Division"
+  ],
+  "certified": [
+    "Gemini Certified Educator",
+    "Gemini Certified Student",
+    "Google Cloud Technical Series – Labs",
+    "Dicoding",
+    "DQLab",
+    "IBM SkillsBuild"
+  ],
+  "languages": [
+    "Indonesian (native)",
+    "English (professional working proficiency)"
+  ]
+}

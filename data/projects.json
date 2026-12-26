@@ -1,0 +1,157 @@
+[
+  {
+    "title": "PERFORMA ITPLN",
+    "period": "Sep – Dec 2026",
+    "role": "Software Development Intern · PRP ITPLN",
+    "tagline": "A web platform that digitizes the university's KPI management, replacing spreadsheet-based reporting.",
+    "points": [
+      {
+        "bold": "29 indicators",
+        "text": "across 4 Balanced Scorecard perspectives and 47 data fields, with automated scoring."
+      },
+      {
+        "bold": "22 work units:",
+        "text": "role-based access with per-unit data isolation."
+      },
+      {
+        "bold": "Full review workflow:",
+        "text": "submit, approve, revise and lock, with evidence verification and an audit trail. React, Vite."
+      }
+    ],
+    "link_label": "View project",
+    "link_url": "https://github.com/nadhil13/IKU-KPI",
+    "show_products": false,
+    "image": "/media/projects/performa.jpg",
+    "image_alt": "Home page of PERFORMA ITPLN, the KPI evaluation portal",
+    "image_focus": "50% 50%",
+    "image_ratio": "wide",
+    "background": "#2F5BEA",
+    "text_color": "#FFFFFF",
+    "highlight": "#FFD54A",
+    "tilt": 2
+  },
+  {
+    "title": "Warehouse Material Return",
+    "period": "Feb 2026",
+    "role": "Intern · PLN ULP Tabing",
+    "tagline": "An app that digitized the material-return workflow at PLN's Tabing customer service unit.",
+    "points": [
+      {
+        "bold": "Real problem:",
+        "text": "the return process was manual before the app."
+      },
+      {
+        "bold": "Official award",
+        "text": "from PLN ULP Tabing for building it (March 2026)."
+      },
+      {
+        "bold": "Built with",
+        "text": "TypeScript, during a one-month internship."
+      }
+    ],
+    "link_label": "View project",
+    "link_url": "https://github.com/nadhil13/pln-ulp-tabing",
+    "show_products": false,
+    "image": "/media/projects/pln-award.jpg",
+    "image_alt": "Award certificate from PLN ULP Tabing for the warehouse material return application",
+    "image_focus": "50% 50%",
+    "image_ratio": "wide",
+    "background": "#141414",
+    "text_color": "#F1F0EC",
+    "highlight": "#8EE59B",
+    "tilt": -2
+  },
+  {
+    "title": "GridForecast",
+    "period": "2026",
+    "role": "Machine learning · Web app",
+    "tagline": "A machine-learning platform that forecasts national electricity demand.",
+    "points": [
+      {
+        "bold": "Two models:",
+        "text": "Linear Regression and SVR, forecasting demand from 2025 to 2050."
+      },
+      {
+        "bold": "Full stack:",
+        "text": "Next.js and Framer Motion in front, FastAPI behind."
+      },
+      {
+        "bold": "Open source",
+        "text": "on GitHub under the MIT License."
+      }
+    ],
+    "link_label": "View project",
+    "link_url": "https://github.com/nadhil13/GridForecast",
+    "show_products": false,
+    "image": "/media/projects/gridforecast.jpg",
+    "image_alt": "GridForecast dashboard with the electricity demand trajectory from 2025 to 2050",
+    "image_focus": "50% 50%",
+    "image_ratio": "wide",
+    "background": "#FFD54A",
+    "text_color": "#111111",
+    "highlight": "#B3261E",
+    "tilt": 2
+  },
+  {
+    "title": "Sistem Pakar Listrik",
+    "period": "2026",
+    "role": "Expert system · Fuzzy logic",
+    "tagline": "An expert system that audits and optimizes household electricity use.",
+    "points": [
+      {
+        "bold": "Sugeno fuzzy logic",
+        "text": "turns household usage into recommendations."
+      },
+      {
+        "bold": "Transparent maths:",
+        "text": "the calculation behind each result is shown."
+      },
+      {
+        "bold": "Built with",
+        "text": "JavaScript."
+      }
+    ],
+    "link_label": "View project",
+    "link_url": "https://github.com/nadhil13/sistem-pakar-listrik",
+    "show_products": false,
+    "image": "/media/projects/sistem-pakar-listrik.jpg",
+    "image_alt": "Home page of the electricity audit expert system",
+    "image_focus": "50% 50%",
+    "image_ratio": "wide",
+    "background": "#157A40",
+    "text_color": "#FFFFFF",
+    "highlight": "#FFD54A",
+    "tilt": -2
+  },
+  {
+    "title": "BakeryStore",
+    "period": "2026",
+    "role": "Full-stack web app",
+    "tagline": "A bakery management system with a public product catalog.",
+    "points": [
+      {
+        "bold": "Public catalog:",
+        "text": "a real-time storefront for customers."
+      },
+      {
+        "bold": "Admin dashboard",
+        "text": "for managing inventory."
+      },
+      {
+        "bold": "Built with",
+        "text": "React, Vite, Tailwind CSS and Firebase."
+      }
+    ],
+    "link_label": "View project",
+    "link_url": "https://github.com/nadhil13/bakerystore",
+    "show_products": false,
+    "image": "/media/projects/bakerystore.jpg",
+    "image_alt": "BakeryStore home page and product catalog",
+    "image_focus": "50% 50%",
+    "image_ratio": "wide",
+    "background": "#C2306F",
+    "text_color": "#FFFFFF",
+    "highlight": "#FFE27A",
+    "tilt": 2
+  }
+]
