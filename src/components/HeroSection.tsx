@@ -1,0 +1,704 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { heroRoles } from '../lib/portfolioData';
+import { TORN_BOTTOM_CLIP, TORN_ROUND_CLIP } from '../lib/tornEdges';
+
+interface HeroSectionProps {
+  activeRoleIndex: number;
+  onSelectRole: (index: number) => void;
+}
+
+const AUTOPLAY_MS = 5000;
+const TRANSITION_MS = 1100;
+const BURST_MS = 900;
+const LETTERS = ['N', 'A', 'D', 'H', 'I', 'L'];
+const MERIDIAN_INDICES = [0, 1, 2, 3, 4, 5];
+
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function mod(n: number, m: number): number {
+  return ((n % m) + m) % m;
+}
+
+export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps) {
+  const N = heroRoles.length;
+  const heroRef = useRef<HTMLElement | null>(null);
+  const patchRef = useRef<HTMLDivElement | null>(null);
+  const burstRef = useRef<HTMLDivElement | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const noteRef = useRef<HTMLDivElement | null>(null);
+  const progressFillRef = useRef<HTMLDivElement | null>(null);
+  const meridianRefs = useRef<(SVGEllipseElement | null)[]>([]);
+  const charRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const charImgRefs = useRef<(HTMLImageElement | null)[]>([]);
+  const natAspectsRef = useRef<number[]>(heroRoles.map(() => 0.72)); // natH/natW fallback
+  const lastVisualKeyRef = useRef<string[]>(heroRoles.map(() => ''));
+
+  // Animation refs (mutated inside rAF for silky 60fps without React re-render overhead)
+  const posRef = useRef<number>(activeRoleIndex);
+  const animRef = useRef<{
+    startPos: number;
+    targetPos: number;
+    startTime: number;
+    active: boolean;
+  }>({ startPos: activeRoleIndex, targetPos: activeRoleIndex, startTime: 0, active: false });
+
+  const burstAnimRef = useRef<{
+    active: boolean;
+    startTime: number;
+    cover: number;
+  }>({ active: false, startTime: 0, cover: 1 });
+
+  const autoplayStartRef = useRef<number>(performance.now());
+  const activeIndexRef = useRef<number>(activeRoleIndex);
+  const reducedMotionRef = useRef<boolean>(false);
+  const cardBottomOffsetRef = useRef<number>(0);
+
+  // Touch swipe tracking
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const [burstColor, setBurstColor] = useState(heroRoles[activeRoleIndex]?.color ?? '#E8392B');
+
+  const activeRole = heroRoles[activeRoleIndex] ?? heroRoles[0];
+
+  // Keep latest index in ref
+  useEffect(() => {
+    activeIndexRef.current = activeRoleIndex;
+  }, [activeRoleIndex]);
+
+  // Measure card top relative to hero bottom for mobile char bottom & desktop handwritten note
+  const syncMeasurements = useCallback(() => {
+    const heroEl = heroRef.current;
+    const cardEl = cardRef.current;
+    const noteEl = noteRef.current;
+    if (!heroEl || !cardEl) return;
+
+    const heroRect = heroEl.getBoundingClientRect();
+    const cardRect = cardEl.getBoundingClientRect();
+    const distFromHeroBottom = heroRect.bottom - cardRect.top;
+
+    // On mobile, characters sit just behind the card top edge (4px overlap so cut is never visible)
+    cardBottomOffsetRef.current = Math.max(0, distFromHeroBottom - 4);
+
+    // On desktop, handwritten .note bottom edge is always 30px above .card top edge (with extra clearance for -4deg rotation)
+    if (noteEl) {
+      noteEl.style.bottom = `${Math.round(distFromHeroBottom + 42)}px`;
+    }
+  }, []);
+
+  // Trigger colour burst expanding outward from globe center
+  const triggerBurst = useCallback((newColor: string) => {
+    setBurstColor(newColor);
+    const burstEl = burstRef.current;
+    const patchEl = patchRef.current;
+    const heroEl = heroRef.current;
+    if (!burstEl || !patchEl || !heroEl || reducedMotionRef.current) {
+      if (burstEl) {
+        burstEl.style.opacity = '0';
+      }
+      burstAnimRef.current.active = false;
+      return;
+    }
+
+    const heroRect = heroEl.getBoundingClientRect();
+    const patchRect = patchEl.getBoundingClientRect();
+    const cx = patchRect.left - heroRect.left + patchRect.width / 2;
+    const cy = patchRect.top - heroRect.top + patchRect.height / 2;
+    const globeWidth = patchRect.width || 400;
+
+    const maxX = Math.max(cx, window.innerWidth - cx);
+    const maxY = Math.max(cy, heroRect.height - cy);
+    const cover = (2 * Math.hypot(maxX, maxY)) / globeWidth;
+
+    burstEl.style.backgroundColor = newColor;
+    burstAnimRef.current = {
+      active: true,
+      startTime: performance.now(),
+      cover,
+    };
+  }, []);
+
+  // Core navigation function moving carousel along shortest circular path
+  const goToSlide = useCallback(
+    (targetIdx: number, restartAutoplay = true) => {
+      const normalized = mod(targetIdx, N);
+      const currentPos = posRef.current;
+      const currentMod = mod(currentPos, N);
+      let delta = normalized - currentMod;
+      if (delta > N / 2) delta -= N;
+      if (delta < -N / 2) delta += N;
+
+      const targetPos = currentPos + delta;
+
+      if (normalized !== activeIndexRef.current) {
+        onSelectRole(normalized);
+      }
+
+      triggerBurst(heroRoles[normalized].color);
+
+      if (reducedMotionRef.current) {
+        posRef.current = targetPos;
+        animRef.current.active = false;
+      } else {
+        animRef.current = {
+          startPos: currentPos,
+          targetPos,
+          startTime: performance.now(),
+          active: true,
+        };
+      }
+
+      if (restartAutoplay) {
+        autoplayStartRef.current = performance.now();
+      }
+    },
+    [N, onSelectRole, triggerBurst]
+  );
+
+  // Sync external role selection if changed externally
+  const prevPropIndexRef = useRef<number>(activeRoleIndex);
+  useEffect(() => {
+    if (prevPropIndexRef.current !== activeRoleIndex) {
+      prevPropIndexRef.current = activeRoleIndex;
+      const currentMod = Math.round(mod(posRef.current, N));
+      if (currentMod !== activeRoleIndex) {
+        goToSlide(activeRoleIndex, true);
+      }
+    }
+  }, [activeRoleIndex, N, goToSlide]);
+
+  // Apply carousel layout directly to DOM nodes (zero React re-renders per frame)
+  const applyLayout = useCallback((pos: number, now: number) => {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const mobile = vw <= 760;
+    const R = vw * (mobile ? 0.34 : 0.25);
+    const baseH = vh * (mobile ? 0.5 : 0.8);
+
+    // 1. Update globe meridians
+    const rot = (reducedMotionRef.current ? 0 : now * 0.00015) + pos * (Math.PI / 2);
+    for (let k = 0; k < 6; k++) {
+      const ellipse = meridianRefs.current[k];
+      if (ellipse) {
+        const rx = Math.abs(Math.cos((k * Math.PI) / 6 + rot)) * 96;
+        ellipse.setAttribute('rx', rx.toFixed(2));
+      }
+    }
+
+    // 2. Update 4 character cutouts along elliptical orbit
+    const mobileBottom = `${Math.round(cardBottomOffsetRef.current)}px`;
+    for (let i = 0; i < N; i++) {
+      const btn = charRefs.current[i];
+      if (!btn) continue;
+
+      const role = heroRoles[i];
+      const imgEl = charImgRefs.current[i];
+      const natAspect =
+        imgEl && imgEl.naturalWidth > 0
+          ? imgEl.naturalHeight / imgEl.naturalWidth
+          : natAspectsRef.current[i];
+
+      const height = Math.min(baseH * role.size, vw * 0.94 * natAspect);
+      const th = ((i - pos) / N) * Math.PI * 2;
+      const x = Math.sin(th) * R;
+      const depth = (Math.cos(th) + 1) / 2;
+      const scale = 0.2 + Math.pow(depth, 2.5) * 0.8;
+      const y = -(1 - depth) * vh * (mobile ? 0.05 : 0.1);
+      const blur = Math.min(1, (1 - depth) * 2) * 1.2 + Math.max(0, 0.5 - depth) * 3;
+      const roundedBlur = blur > 0.15 ? Math.round(blur * 4) / 4 : 0;
+      const zIndex = Math.round(depth * 100);
+      const opacity = 0.75 + Math.min(1, depth * 2) * 0.25;
+      const isFront = depth > 0.9;
+
+      btn.style.height = `${height.toFixed(1)}px`;
+      btn.style.bottom = mobile ? mobileBottom : '-2vh';
+      btn.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), ${y.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+      btn.style.zIndex = String(zIndex);
+      btn.style.opacity = opacity.toFixed(3);
+
+      const visualKey = `${isFront ? 1 : 0}:${roundedBlur}`;
+      if (imgEl && lastVisualKeyRef.current[i] !== visualKey) {
+        lastVisualKeyRef.current[i] = visualKey;
+        btn.dataset.front = isFront ? 'true' : 'false';
+        imgEl.className = isFront
+          ? 'block h-full w-auto max-w-none select-none pointer-events-none char-sticker-front'
+          : 'block h-full w-auto max-w-none select-none pointer-events-none char-sticker';
+        imgEl.style.filter =
+          roundedBlur > 0 ? `blur(${roundedBlur.toFixed(2)}px) ${getOutlineShadow(isFront)}` : '';
+      }
+    }
+  }, [N]);
+
+  // Main animation loop (globe spin, carousel easing, colour burst, autoplay progress)
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    reducedMotionRef.current = mq.matches;
+    const onMqChange = (e: MediaQueryListEvent) => {
+      reducedMotionRef.current = e.matches;
+    };
+    mq.addEventListener('change', onMqChange);
+
+    syncMeasurements();
+    applyLayout(posRef.current, performance.now());
+    const handleResize = () => {
+      syncMeasurements();
+      applyLayout(posRef.current, performance.now());
+    };
+    const ro = new ResizeObserver(handleResize);
+    if (cardRef.current) ro.observe(cardRef.current);
+    if (heroRef.current) ro.observe(heroRef.current);
+    window.addEventListener('resize', handleResize);
+
+    let rafId = 0;
+    const tick = (now: number) => {
+      // Carousel transition
+      const anim = animRef.current;
+      if (anim.active) {
+        const elapsed = now - anim.startTime;
+        const t = Math.min(1, elapsed / TRANSITION_MS);
+        const e = easeInOutCubic(t);
+        posRef.current = anim.startPos + (anim.targetPos - anim.startPos) * e;
+        if (t >= 1) {
+          posRef.current = anim.targetPos;
+          anim.active = false;
+        }
+      }
+
+      // Colour burst animation
+      const bAnim = burstAnimRef.current;
+      const burstEl = burstRef.current;
+      if (bAnim.active && burstEl) {
+        const elapsed = now - bAnim.startTime;
+        const t = Math.min(1, elapsed / BURST_MS);
+        const e = easeInOutCubic(t);
+        const scale = 1 + (bAnim.cover - 1) * e;
+        const opacity = t < 0.5 ? 0.9 : 0.9 * (1 - (t - 0.5) / 0.5);
+        burstEl.style.transform = `translateX(-50%) scale(${scale.toFixed(3)})`;
+        burstEl.style.opacity = opacity.toFixed(3);
+        if (t >= 1) {
+          bAnim.active = false;
+          burstEl.style.opacity = '0';
+        }
+      }
+
+      // Autoplay progress bar
+      const elapsedAuto = now - autoplayStartRef.current;
+      const progress = Math.min(1, elapsedAuto / AUTOPLAY_MS);
+      if (progressFillRef.current) {
+        progressFillRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
+      }
+      if (elapsedAuto >= AUTOPLAY_MS && !document.hidden) {
+        autoplayStartRef.current = now;
+        goToSlide(activeIndexRef.current + 1, false);
+      }
+
+      applyLayout(posRef.current, now);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+      window.removeEventListener('resize', handleResize);
+      mq.removeEventListener('change', onMqChange);
+    };
+  }, [applyLayout, goToSlide, syncMeasurements]);
+
+  // Arrow key navigation
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"]')) return;
+
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goToSlide(activeIndexRef.current + 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goToSlide(activeIndexRef.current - 1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [goToSlide]);
+
+  // Touch swipe handlers
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStartRef.current;
+    const touch = e.changedTouches[0];
+    touchStartRef.current = null;
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx < 0) goToSlide(activeIndexRef.current + 1);
+      else goToSlide(activeIndexRef.current - 1);
+    }
+  };
+
+  return (
+    <section
+      id="top"
+      ref={heroRef}
+      data-torn="bottom"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      style={{ clipPath: TORN_BOTTOM_CLIP }}
+      className="hero hero-surface paper-grid relative h-[100svh] min-h-[620px] w-full overflow-hidden bg-[#F1F0EC]"
+    >
+      {/* Colour burst expanding from globe center on slide transition */}
+      <div
+        ref={burstRef}
+        aria-hidden="true"
+        style={{
+          backgroundColor: burstColor,
+          opacity: 0,
+          transform: 'translateX(-50%) scale(1)',
+        }}
+        className="burst pointer-events-none absolute left-1/2 bottom-[27vh] z-[8] aspect-square w-[min(90vw,50vh)] rounded-full md:bottom-[3vh] md:w-[min(52vw,68vh,760px)]"
+      />
+
+      {/* Layer 1: The Globe (.patch) */}
+      <div
+        ref={patchRef}
+        data-torn="round"
+        style={{
+          backgroundColor: 'var(--accent)',
+          clipPath: TORN_ROUND_CLIP,
+          transition: 'background-color 0.9s ease',
+        }}
+        className="globe-patch hero-globe-enter pointer-events-none absolute left-1/2 bottom-[27vh] z-[12] aspect-square w-[min(90vw,50vh)] md:bottom-[3vh] md:w-[min(52vw,68vh,760px)]"
+      >
+        <svg
+          viewBox="-100 -100 200 200"
+          className="h-full w-full"
+          aria-hidden="true"
+          fill="none"
+        >
+          {/* Equator */}
+          <line
+            x1="-96"
+            y1="0"
+            x2="96"
+            y2="0"
+            stroke="rgba(255,255,255,0.75)"
+            strokeWidth="1.6"
+            strokeDasharray="6 6"
+            vectorEffect="non-scaling-stroke"
+          />
+          {/* Latitude lines */}
+          <line
+            x1="-81"
+            y1="-48"
+            x2="81"
+            y2="-48"
+            stroke="rgba(255,255,255,0.5)"
+            strokeWidth="1.6"
+            vectorEffect="non-scaling-stroke"
+          />
+          <line
+            x1="-81"
+            y1="48"
+            x2="81"
+            y2="48"
+            stroke="rgba(255,255,255,0.5)"
+            strokeWidth="1.6"
+            vectorEffect="non-scaling-stroke"
+          />
+          <line
+            x1="-50"
+            y1="-84"
+            x2="50"
+            y2="-84"
+            stroke="rgba(255,255,255,0.5)"
+            strokeWidth="1.6"
+            vectorEffect="non-scaling-stroke"
+          />
+          <line
+            x1="-50"
+            y1="84"
+            x2="50"
+            y2="84"
+            stroke="rgba(255,255,255,0.5)"
+            strokeWidth="1.6"
+            vectorEffect="non-scaling-stroke"
+          />
+          {/* 6 Rotating Meridians */}
+          {MERIDIAN_INDICES.map((k) => (
+            <ellipse
+              key={k}
+              ref={(el) => {
+                meridianRefs.current[k] = el;
+              }}
+              cx="0"
+              cy="0"
+              rx="96"
+              ry="96"
+              stroke="rgba(255,255,255,0.5)"
+              strokeWidth="1.6"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+        </svg>
+      </div>
+
+      {/* Layer 2: Topline, Giant NADHIL wordmark, and stars */}
+      <div
+        className="hero-ui-enter pointer-events-none absolute left-1/2 top-[calc(15vh-24px)] z-[18] flex w-[min(92vw,1500px)] -translate-x-1/2 items-center justify-between font-wide text-[10px] font-extrabold tracking-[0.06em] text-[#111111] uppercase md:top-[calc(16vh-26px)] md:text-[13px]"
+      >
+        <span className="md:hidden">SOFTWARE / DATA &amp; AI / QA / PRODUCT</span>
+        <span className="hidden md:inline">SOFTWARE / DATA &amp; AI / QA / PRODUCT</span>
+        <span className="hidden md:inline tabular-nums">2026</span>
+      </div>
+
+      <h1
+        aria-label="NADHIL"
+        className="pointer-events-none absolute left-1/2 top-[15vh] z-[18] flex -translate-x-1/2 select-none font-wide text-[17.6vw] font-black leading-[0.82] tracking-[-0.03em] text-[#111111] uppercase md:top-[16vh] md:text-[min(17.5vw,27vh)]"
+      >
+        {LETTERS.map((letter, idx) => (
+          <span key={idx} className="inline-block overflow-hidden pb-[0.06em]">
+            <span
+              className="hero-letter-rise inline-block"
+              style={{ animationDelay: `${150 + idx * 60}ms` }}
+            >
+              {letter}
+            </span>
+          </span>
+        ))}
+      </h1>
+
+      <div
+        aria-hidden="true"
+        className="hero-ui-enter pointer-events-none absolute left-1/2 z-[18] hidden -translate-x-1/2 text-[26px] leading-none tracking-[0.25em] text-[#111111]/85 md:block"
+        style={{ top: 'calc(16vh + min(17.5vw, 27vh) * 0.88)' }}
+      >
+        ✸✦✺
+      </div>
+
+      {/* Layer 3: Orbiting 4 Character Cutouts */}
+      <div className="orbit pointer-events-none absolute inset-0 z-[22]">
+        {heroRoles.map((role, i) => (
+          <button
+            key={role.meta}
+            ref={(el) => {
+              charRefs.current[i] = el;
+            }}
+            type="button"
+            aria-label={`Show ${role.title}`}
+            onClick={() => goToSlide(i)}
+            className="char pointer-events-auto absolute left-1/2 bottom-[-2vh] origin-bottom cursor-pointer border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-[#111111]"
+            style={{ willChange: 'transform, opacity' }}
+          >
+            <img
+              ref={(el) => {
+                charImgRefs.current[i] = el;
+              }}
+              src={role.cutout}
+              alt={`Nadhil — ${role.title}`}
+              draggable={false}
+              onLoad={(e) => {
+                const img = e.currentTarget;
+                if (img.naturalWidth > 0) {
+                  natAspectsRef.current[i] = img.naturalHeight / img.naturalWidth;
+                }
+                syncMeasurements();
+              }}
+              className="block h-full w-auto max-w-none select-none pointer-events-none char-sticker"
+            />
+          </button>
+        ))}
+      </div>
+
+      {/* Layer 4: Handwritten note (desktop only, bottom always 30px above card) */}
+      <div
+        ref={noteRef}
+        className="hero-ui-enter pointer-events-none absolute left-[4vw] z-[40] hidden -rotate-4 items-end gap-2 font-hand text-[clamp(22px,1.8vw,28px)] font-bold leading-[1.08] text-[#111111] md:flex"
+      >
+        <div>
+          that&apos;s me!
+          <br />
+          Muhammad Nadhil Arsy Al-Wafi
+        </div>
+        <svg
+          width="48"
+          height="36"
+          viewBox="0 0 48 36"
+          fill="none"
+          aria-hidden="true"
+          className="mb-0.5 shrink-0 opacity-85"
+        >
+          <path
+            d="M3 8C15 6 28 12 40 28"
+            stroke="#111111"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M32 27L41 29L40 20"
+            stroke="#111111"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
+
+      {/* Layer 5: Selected-object Card (.card) */}
+      <div
+        ref={cardRef}
+        style={{
+          outline: '1.5px solid var(--accent)',
+          outlineOffset: '7px',
+          transition: 'outline-color 0.6s ease',
+        }}
+        className="hero-ui-enter card absolute left-4 right-4 bottom-[28px] z-[40] bg-white px-[22px] pt-[20px] pb-[18px] shadow-[0_14px_34px_rgba(0,0,0,0.08)] md:left-[4vw] md:right-auto md:bottom-[8vh] md:w-[min(330px,31vw)]"
+      >
+        {/* 8 Figma-style corner & midpoint square selection handles positioned on outline (offset 7px + border center) */}
+        <span className="sel-handle -top-[12px] -left-[12px]" aria-hidden="true" />
+        <span className="sel-handle -top-[12px] left-1/2 -translate-x-1/2" aria-hidden="true" />
+        <span className="sel-handle -top-[12px] -right-[12px]" aria-hidden="true" />
+        <span className="sel-handle top-1/2 -right-[12px] -translate-y-1/2" aria-hidden="true" />
+        <span className="sel-handle -bottom-[12px] -right-[12px]" aria-hidden="true" />
+        <span className="sel-handle -bottom-[12px] left-1/2 -translate-x-1/2" aria-hidden="true" />
+        <span className="sel-handle -bottom-[12px] -left-[12px]" aria-hidden="true" />
+        <span className="sel-handle top-1/2 -left-[12px] -translate-y-1/2" aria-hidden="true" />
+
+        {/* Cross-fading slide copy */}
+        <div key={activeRoleIndex} className="card-text-swap">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#111111]/70 uppercase">
+            <span>{activeRole.meta}</span>
+            <span className="font-mono tabular-nums">
+              {String(activeRoleIndex + 1).padStart(2, '0')}/{String(N).padStart(2, '0')}
+            </span>
+          </div>
+
+          <h2 className="mt-2 font-wide text-[21px] font-black leading-[1.06] tracking-[-0.02em] text-[#111111] uppercase md:text-[24px]">
+            {activeRole.title}
+          </h2>
+
+          <p className="mt-2.5 text-[13px] leading-[1.48] text-[#52514C]">{activeRole.desc}</p>
+        </div>
+
+        {/* Arrow controls + 4px autoplay progress bar */}
+        <div className="mt-5 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => goToSlide(activeIndexRef.current - 1)}
+            aria-label="Previous role"
+            style={{ boxShadow: '3px 3px 0 #111111' }}
+            className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center border-2 border-[#111111] bg-white text-[#111111] transition-transform duration-100 hover:bg-[#F1F0EC] active:translate-x-[2px] active:translate-y-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+          >
+            <ArrowLeft className="h-4 w-4" strokeWidth={2.2} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => goToSlide(activeIndexRef.current + 1)}
+            aria-label="Next role"
+            style={{ boxShadow: '3px 3px 0 #111111' }}
+            className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center border-2 border-[#111111] bg-white text-[#111111] transition-transform duration-100 hover:bg-[#F1F0EC] active:translate-x-[2px] active:translate-y-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+          >
+            <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
+          </button>
+
+          <div className="relative ml-1 h-[4px] flex-1 overflow-hidden bg-[#111111]/14">
+            <div
+              ref={progressFillRef}
+              style={{
+                backgroundColor: 'var(--accent)',
+                transformOrigin: 'left center',
+                transform: 'scaleX(0)',
+                transition: 'background-color 0.6s ease',
+              }}
+              className="h-full w-full"
+            />
+          </div>
+        </div>
+
+        {/* Dashed rule + CTAs (desktop only) */}
+        <div className="mt-4 hidden border-t border-dashed border-[#111111]/25 pt-4 md:flex md:items-center md:gap-3">
+          <a
+            href="#projects"
+            style={{ boxShadow: '3px 3px 0 var(--accent)' }}
+            className="inline-flex h-[38px] items-center justify-center bg-[#111111] px-3.5 font-wide text-[9.5px] font-extrabold tracking-wide text-white uppercase whitespace-nowrap shrink-0 transition-transform duration-150 hover:translate-x-[1px] hover:translate-y-[1px]"
+          >
+            See my work ↓
+          </a>
+
+          <a
+            href="#services"
+            style={{ boxShadow: '3px 3px 0 var(--accent)' }}
+            className="inline-flex h-[38px] items-center justify-center border-2 border-[#111111] bg-white px-3.5 font-wide text-[9.5px] font-extrabold tracking-wide text-[#111111] uppercase whitespace-nowrap shrink-0 transition-transform duration-150 hover:translate-x-[1px] hover:translate-y-[1px]"
+          >
+            Work with me
+          </a>
+        </div>
+      </div>
+
+      {/* Layer 6: Sticker Roles list (desktop only) */}
+      <div
+        role="tablist"
+        aria-label="Select focus role"
+        className="hero-ui-enter roles absolute right-[4vw] bottom-[8vh] z-[40] hidden flex-col items-end gap-2.5 md:flex"
+      >
+        {heroRoles.map((role, idx) => {
+          const isActive = idx === activeRoleIndex;
+          const rot = idx % 2 === 0 ? '-1.5deg' : '1deg';
+          return (
+            <button
+              key={role.meta}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => goToSlide(idx)}
+              style={{ transform: `rotate(${rot})` }}
+              className={`cursor-pointer px-4 py-2.5 font-wide text-[11px] font-extrabold tracking-[0.02em] uppercase whitespace-nowrap transition-all duration-200 hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] ${
+                isActive
+                  ? 'bg-[#111111] text-white shadow-[0_8px_20px_rgba(0,0,0,0.2)]'
+                  : 'bg-white text-[#111111] shadow-[0_6px_16px_rgba(0,0,0,0.09)]'
+              }`}
+            >
+              {isActive && (
+                <span
+                  style={{ color: 'var(--accent)', transition: 'color 0.6s ease' }}
+                  aria-hidden="true"
+                  className="mr-1.5"
+                >
+                  ✦
+                </span>
+              )}
+              <span className="tabular-nums opacity-90">{String(idx + 1).padStart(2, '0')}</span>{' '}
+              {role.title}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/** Compose blur + sticker drop-shadow chain when a back character is blurred */
+function getOutlineShadow(isFront: boolean): string {
+  const base =
+    'drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)';
+  if (isFront) {
+    return `${base} drop-shadow(5px 0 0 #111) drop-shadow(-5px 0 0 #111) drop-shadow(0 5px 0 #111) drop-shadow(0 -5px 0 #111) drop-shadow(0 16px 28px rgba(0,0,0,0.22))`;
+  }
+  return `${base} drop-shadow(0 12px 22px rgba(0,0,0,0.16))`;
+}
