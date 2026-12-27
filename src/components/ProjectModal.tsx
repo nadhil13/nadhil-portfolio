@@ -90,10 +90,11 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 key={pt.bold}
                 style={{
                   backgroundColor: isLightText ? 'rgba(255,255,255,0.1)' : 'rgba(17,17,17,0.06)',
+                  borderLeft: `3px solid ${project.highlight}`,
                 }}
                 className="rounded-xl p-4 text-sm leading-relaxed"
               >
-                <strong style={{ color: project.highlight }} className="block font-semibold">
+                <strong style={{ color: project.text_color }} className="block font-semibold">
                   {pt.bold}
                 </strong>
                 <span className="mt-1 block opacity-90">{pt.text}</span>
@@ -111,7 +112,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                   backgroundColor: isLightText ? '#FFFFFF' : '#111111',
                   color: isLightText ? '#111111' : '#F1F0EC',
                 }}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-md px-5 py-2.5 text-sm font-semibold whitespace-nowrap shrink-0 transition-opacity hover:opacity-90"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-md px-5 py-2.5 text-sm font-semibold whitespace-nowrap shrink-0 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
               >
                 View on GitHub
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -120,7 +121,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-[44px] items-center px-3 py-2 text-sm font-semibold underline-offset-4 hover:underline"
+              className="inline-flex min-h-[44px] items-center px-3 py-2 text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
             >
               Close
             </button>

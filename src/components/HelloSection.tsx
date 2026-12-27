@@ -7,13 +7,16 @@ import { SplitTitle } from './SplitTitle';
 export function HelloSection() {
   const uniqueTools = useMemo(() => getUniqueTools(), []);
   const introWords = useMemo(() => profile.intro_1.split(/\s+/).filter(Boolean), []);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const portraitWrapRef = useRef<HTMLElement | null>(null);
   const sigContainerRef = useRef<HTMLDivElement | null>(null);
   const sigTextRef = useRef<HTMLSpanElement | null>(null);
   const introRef = useRef<HTMLParagraphElement | null>(null);
   const wordRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const tagsRef = useRef<HTMLDivElement | null>(null);
+  const inViewRef = useRef<boolean>(false);
 
+  const [inView, setInView] = useState(false);
   const [bubbleTick, setBubbleTick] = useState(0);
   const [showBubble, setShowBubble] = useState(false);
   const [tagsEntered, setTagsEntered] = useState(false);
@@ -77,6 +80,26 @@ export function HelloSection() {
     };
   }, []);
 
+  // Pause portrait/shadow/signature animations and word-lighting task off-screen
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      inViewRef.current = true;
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting);
+        inViewRef.current = visible;
+        setInView(visible);
+      },
+      { threshold: 0.01, rootMargin: '80px 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   // Item 6: Scroll-lit word-by-word reveal for intro_1 (desktop >760px only)
   useEffect(() => {
     const para = introRef.current;
@@ -95,6 +118,8 @@ export function HelloSection() {
         }
         return;
       }
+
+      if (!inViewRef.current || document.hidden) return;
 
       const rect = para.getBoundingClientRect();
       const sig = `${Math.round(rect.top)}:${frame.viewportH}`;
@@ -128,8 +153,10 @@ export function HelloSection() {
 
   return (
     <section
+      ref={sectionRef}
       id="hello"
-      className="sec relative mx-auto max-w-[1360px] px-[4vw] pt-[110px] pb-[90px]"
+      data-hello-paused={inView ? 'false' : 'true'}
+      className={`sec relative mx-auto max-w-[1360px] px-[4vw] pt-[110px] pb-[90px]${inView ? '' : ' hello-paused'}`}
     >
       {/* Alias anchor for header #about link */}
       <span id="about" className="absolute -top-20 left-0" aria-hidden="true" />
@@ -310,7 +337,7 @@ export function HelloSection() {
 
             <a
               href="#skills"
-              className="mt-2 inline-block text-[12.5px] font-bold text-[#111111] underline underline-offset-4 transition-colors hover:text-[var(--accent)]"
+              className="mt-2 inline-block text-[12.5px] font-bold text-[#111111] underline underline-offset-4 transition-colors hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#111111]"
             >
               see all skills ↓
             </a>
@@ -335,7 +362,7 @@ export function HelloSection() {
                         href={exp.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="underline decoration-[#111111]/40 underline-offset-2 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)]"
+                        className="underline decoration-[#111111]/40 underline-offset-2 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
                       >
                         {exp.position} ↗
                       </a>

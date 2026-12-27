@@ -40,6 +40,7 @@ export function FooterSection() {
   const hopRafRef = useRef<number | null>(null);
   const bubbleRafRef = useRef<number | null>(null);
   const enteredOnceRef = useRef(false);
+  const sceneInViewRef = useRef(false);
 
   const triggerWave = useCallback(() => {
     if (waveTimerRef.current !== null) window.clearTimeout(waveTimerRef.current);
@@ -148,16 +149,19 @@ export function FooterSection() {
     };
   }, []);
 
-  // Pause birds drift/flap when footer scene is off-screen
+  // Pause birds drift/flap, eye tracking, and blink loop when footer scene is off-screen
   useEffect(() => {
     const footer = footerRef.current;
     if (!footer || typeof IntersectionObserver === 'undefined') {
+      sceneInViewRef.current = true;
       setSceneInView(true);
       return;
     }
     const observer = new IntersectionObserver(
       (entries) => {
-        setSceneInView(entries.some((entry) => entry.isIntersecting));
+        const visible = entries.some((entry) => entry.isIntersecting);
+        sceneInViewRef.current = visible;
+        setSceneInView(visible);
       },
       { threshold: 0.01, rootMargin: '60px 0px' }
     );
@@ -186,16 +190,28 @@ export function FooterSection() {
     return () => observer.disconnect();
   }, [triggerWave]);
 
-  // Blink randomly every 3–6s (#eyes scaleY 1 -> 0.1 -> 1 in 160ms)
+  // Blink randomly every 3–6s (#eyes scaleY 1 -> 0.1 -> 1 in 160ms), paused off-screen or when tab is hidden
   useEffect(() => {
-    if (!mascotReady) return;
+    if (!mascotReady || !sceneInView) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let cancelled = false;
 
+    const clearBlinkTimers = () => {
+      if (blinkTimerRef.current !== null) {
+        window.clearTimeout(blinkTimerRef.current);
+        blinkTimerRef.current = null;
+      }
+      if (blinkEndTimerRef.current !== null) {
+        window.clearTimeout(blinkEndTimerRef.current);
+        blinkEndTimerRef.current = null;
+      }
+    };
+
     const scheduleBlink = () => {
+      if (cancelled || document.hidden) return;
       const delay = 3000 + Math.random() * 3000;
       blinkTimerRef.current = window.setTimeout(() => {
-        if (cancelled) return;
+        if (cancelled || document.hidden) return;
         setBlinking(true);
         blinkEndTimerRef.current = window.setTimeout(() => {
           if (cancelled) return;
@@ -205,13 +221,21 @@ export function FooterSection() {
       }, delay);
     };
 
+    const onVisibility = () => {
+      clearBlinkTimers();
+      setBlinking(false);
+      if (!document.hidden) scheduleBlink();
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
     scheduleBlink();
     return () => {
       cancelled = true;
-      if (blinkTimerRef.current !== null) window.clearTimeout(blinkTimerRef.current);
-      if (blinkEndTimerRef.current !== null) window.clearTimeout(blinkEndTimerRef.current);
+      document.removeEventListener('visibilitychange', onVisibility);
+      clearBlinkTimers();
+      setBlinking(false);
     };
-  }, [mascotReady]);
+  }, [mascotReady, sceneInView]);
 
   // Eye tracking via shared rAF loop: lerp pupils by 0.18 toward pointer; touch devices drift gently when idle
   useEffect(() => {
@@ -230,7 +254,7 @@ export function FooterSection() {
     let lastR = '';
 
     const unregister = registerMotionTask((frame) => {
-      if (frame.reduced) return;
+      if (frame.reduced || !sceneInViewRef.current || document.hidden) return;
 
       const r = svg.getBoundingClientRect();
       const k = r.width / 220;

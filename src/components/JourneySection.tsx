@@ -536,7 +536,7 @@ export function JourneySection({ onOpenPhoto, isLightboxOpen = false }: JourneyS
                   </div>
                   <div
                     className="font-hand text-[20px] font-bold leading-none"
-                    style={{ color: book.color }}
+                    style={{ color: `color-mix(in srgb, ${book.color} 64%, #111111)` }}
                   >
                     {count} {count === 1 ? 'photo' : 'photos'}
                   </div>

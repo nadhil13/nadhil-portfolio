@@ -56,7 +56,9 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
   }>({ active: false, startTime: 0, cover: 1 });
 
   const magnetRef = useRef({ nx: 0, ny: 0 });
-  const autoplayStartRef = useRef<number>(performance.now());
+  const autoplayElapsedRef = useRef<number>(0);
+  const lastTickRef = useRef<number>(performance.now());
+  const inViewRef = useRef<boolean>(true);
   const activeIndexRef = useRef<number>(activeRoleIndex);
   const reducedMotionRef = useRef<boolean>(false);
   const cardBottomOffsetRef = useRef<number>(0);
@@ -102,6 +104,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
     if (!burstEl || !patchEl || !heroEl || reducedMotionRef.current) {
       if (burstEl) {
         burstEl.style.opacity = '0';
+        burstEl.style.transform = 'translateX(-50%) scale(1)';
       }
       burstAnimRef.current.active = false;
       return;
@@ -156,7 +159,8 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
       }
 
       if (restartAutoplay) {
-        autoplayStartRef.current = performance.now();
+        autoplayElapsedRef.current = 0;
+        lastTickRef.current = performance.now();
       }
     },
     [N, onSelectRole, triggerBurst]
@@ -302,8 +306,51 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
     if (heroRef.current) ro.observe(heroRef.current);
     window.addEventListener('resize', handleResize);
 
+    const heroEl = heroRef.current;
+    const io =
+      heroEl && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const visible = entries.some((entry) => entry.isIntersecting);
+              const wasVisible = inViewRef.current;
+              inViewRef.current = visible;
+              heroEl.dataset.heroPaused = visible ? 'false' : 'true';
+              if (visible && !wasVisible) {
+                lastTickRef.current = performance.now();
+                applyLayout(posRef.current, lastTickRef.current);
+              }
+            },
+            { threshold: 0.01, rootMargin: '80px 0px' }
+          )
+        : null;
+    if (io && heroEl) io.observe(heroEl);
+
+    lastTickRef.current = performance.now();
+
     const unregister = registerMotionTask((frame) => {
       const { now } = frame;
+      const dt = Math.min(100, Math.max(0, now - lastTickRef.current));
+      lastTickRef.current = now;
+
+      // Always finish or clear burst cleanly even if scrolled away
+      const bAnim = burstAnimRef.current;
+      const burstEl = burstRef.current;
+      if (bAnim.active && burstEl) {
+        const elapsed = now - bAnim.startTime;
+        const t = Math.min(1, elapsed / BURST_MS);
+        const e = easeInOutCubic(t);
+        const scale = 1 + (bAnim.cover - 1) * e;
+        const opacity = t < 0.5 ? 0.9 : 0.9 * (1 - (t - 0.5) / 0.5);
+        burstEl.style.transform = `translateX(-50%) scale(${scale.toFixed(3)})`;
+        burstEl.style.opacity = opacity.toFixed(3);
+        if (t >= 1) {
+          bAnim.active = false;
+          burstEl.style.opacity = '0';
+          burstEl.style.transform = 'translateX(-50%) scale(1)';
+        }
+      }
+
+      if (!inViewRef.current || document.hidden) return;
 
       // Carousel transition
       const anim = animRef.current;
@@ -318,32 +365,15 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
         }
       }
 
-      // Colour burst animation
-      const bAnim = burstAnimRef.current;
-      const burstEl = burstRef.current;
-      if (bAnim.active && burstEl) {
-        const elapsed = now - bAnim.startTime;
-        const t = Math.min(1, elapsed / BURST_MS);
-        const e = easeInOutCubic(t);
-        const scale = 1 + (bAnim.cover - 1) * e;
-        const opacity = t < 0.5 ? 0.9 : 0.9 * (1 - (t - 0.5) / 0.5);
-        burstEl.style.transform = `translateX(-50%) scale(${scale.toFixed(3)})`;
-        burstEl.style.opacity = opacity.toFixed(3);
-        if (t >= 1) {
-          bAnim.active = false;
-          burstEl.style.opacity = '0';
-        }
-      }
-
-      // Autoplay progress bar
+      // Autoplay progress bar (pauses cleanly when off-screen or tab hidden)
       if (!frame.reduced) {
-        const elapsedAuto = now - autoplayStartRef.current;
-        const progress = Math.min(1, elapsedAuto / AUTOPLAY_MS);
+        autoplayElapsedRef.current += dt;
+        const progress = Math.min(1, autoplayElapsedRef.current / AUTOPLAY_MS);
         if (progressFillRef.current) {
           progressFillRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
         }
-        if (elapsedAuto >= AUTOPLAY_MS && !document.hidden) {
-          autoplayStartRef.current = now;
+        if (autoplayElapsedRef.current >= AUTOPLAY_MS) {
+          autoplayElapsedRef.current = 0;
           goToSlide(activeIndexRef.current + 1, false);
         }
       }
@@ -353,6 +383,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
 
     return () => {
       unregister();
+      io?.disconnect();
       ro.disconnect();
       window.removeEventListener('resize', handleResize);
       mq.removeEventListener('change', onMqChange);
@@ -407,6 +438,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
     <section
       id="top"
       ref={heroRef}
+      data-hero-paused="false"
       data-torn="bottom"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
@@ -696,7 +728,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
           <a
             href="#projects"
             style={{ boxShadow: '3px 3px 0 var(--accent)' }}
-            className="btn-press inline-flex h-[38px] items-center justify-center bg-[#111111] px-3.5 font-wide text-[9.5px] font-extrabold tracking-wide text-white uppercase whitespace-nowrap shrink-0 transition-transform duration-150 hover:translate-x-[1px] hover:translate-y-[1px]"
+            className="btn-press inline-flex h-[38px] items-center justify-center bg-[#111111] px-3.5 font-wide text-[9.5px] font-extrabold tracking-wide text-white uppercase whitespace-nowrap shrink-0 transition-transform duration-150 hover:translate-x-[1px] hover:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
           >
             See my work ↓
           </a>
@@ -704,7 +736,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
           <a
             href="#services"
             style={{ boxShadow: '3px 3px 0 var(--accent)' }}
-            className="btn-press inline-flex h-[38px] items-center justify-center border-2 border-[#111111] bg-white px-3.5 font-wide text-[9.5px] font-extrabold tracking-wide text-[#111111] uppercase whitespace-nowrap shrink-0 transition-transform duration-150 hover:translate-x-[1px] hover:translate-y-[1px]"
+            className="btn-press inline-flex h-[38px] items-center justify-center border-2 border-[#111111] bg-white px-3.5 font-wide text-[9.5px] font-extrabold tracking-wide text-[#111111] uppercase whitespace-nowrap shrink-0 transition-transform duration-150 hover:translate-x-[1px] hover:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
           >
             Work with me
           </a>

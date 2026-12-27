@@ -6,13 +6,16 @@ import { isReducedMotion, registerMotionTask } from '../lib/motionLoop';
 
 export function MarqueeBand() {
   const repeated = [...heroRoles, ...heroRoles];
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const stateRef = useRef<MarqueeState>({ x: 0, skew: 0 });
   const halfWidthRef = useRef(0);
+  const inViewRef = useRef(true);
 
   useEffect(() => {
+    const container = containerRef.current;
     const track = trackRef.current;
-    if (!track) return;
+    if (!container || !track) return;
 
     const measure = () => {
       halfWidthRef.current = track.scrollWidth / 2;
@@ -21,9 +24,26 @@ export function MarqueeBand() {
     const ro = new ResizeObserver(measure);
     ro.observe(track);
 
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const visible = entries.some((entry) => entry.isIntersecting);
+              inViewRef.current = visible;
+              container.dataset.marqueePaused = visible ? 'false' : 'true';
+            },
+            { threshold: 0.01, rootMargin: '80px 0px' }
+          )
+        : null;
+    if (io) io.observe(container);
+
     if (isReducedMotion()) {
       track.style.transform = 'translate3d(0, 0, 0)';
-      return () => ro.disconnect();
+      container.dataset.marqueePaused = 'true';
+      return () => {
+        io?.disconnect();
+        ro.disconnect();
+      };
     }
 
     const unregister = registerMotionTask((frame) => {
@@ -31,6 +51,7 @@ export function MarqueeBand() {
         track.style.transform = 'translate3d(0, 0, 0)';
         return;
       }
+      if (!inViewRef.current || document.hidden) return;
       const next = stepMarquee(
         stateRef.current,
         1.1,
@@ -45,12 +66,15 @@ export function MarqueeBand() {
 
     return () => {
       unregister();
+      io?.disconnect();
       ro.disconnect();
     };
   }, []);
 
   return (
     <div
+      ref={containerRef}
+      data-marquee-paused="false"
       aria-hidden="true"
       className="relative z-[30] -mt-6 mb-10 overflow-hidden py-10 md:-mt-10 md:mb-14 md:py-14"
     >

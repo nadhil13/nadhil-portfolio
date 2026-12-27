@@ -20,6 +20,7 @@ export function PartnersMarquee() {
   const halfW2Ref = useRef(0);
   const hover1Ref = useRef(false);
   const hover2Ref = useRef(false);
+  const inViewRef = useRef(false);
   const [entered, setEntered] = useState(false);
 
   useEffect(() => {
@@ -30,9 +31,10 @@ export function PartnersMarquee() {
   }, []);
 
   useEffect(() => {
+    const section = sectionRef.current;
     const t1 = track1Ref.current;
     const t2 = track2Ref.current;
-    if (!t1 || !t2) return;
+    if (!section || !t1 || !t2) return;
 
     const measure = () => {
       halfW1Ref.current = t1.scrollWidth / 2;
@@ -43,10 +45,31 @@ export function PartnersMarquee() {
     ro.observe(t1);
     ro.observe(t2);
 
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const visible = entries.some((entry) => entry.isIntersecting);
+              inViewRef.current = visible;
+              section.dataset.partnersPaused = visible ? 'false' : 'true';
+            },
+            { threshold: 0.01, rootMargin: '80px 0px' }
+          )
+        : null;
+    if (io) io.observe(section);
+    else {
+      inViewRef.current = true;
+      section.dataset.partnersPaused = 'false';
+    }
+
     if (isReducedMotion()) {
       t1.style.transform = 'translate3d(0, 0, 0)';
       t2.style.transform = 'translate3d(0, 0, 0)';
-      return () => ro.disconnect();
+      section.dataset.partnersPaused = 'true';
+      return () => {
+        io?.disconnect();
+        ro.disconnect();
+      };
     }
 
     const unregister = registerMotionTask((frame) => {
@@ -55,6 +78,7 @@ export function PartnersMarquee() {
         t2.style.transform = 'translate3d(0, 0, 0)';
         return;
       }
+      if (!inViewRef.current || document.hidden) return;
 
       if (!hover1Ref.current) {
         const next1 = stepMarquee(state1Ref.current, 0.75, -1, frame.scrollVelocity, halfW1Ref.current);
@@ -73,6 +97,7 @@ export function PartnersMarquee() {
 
     return () => {
       unregister();
+      io?.disconnect();
       ro.disconnect();
     };
   }, []);
@@ -87,6 +112,7 @@ export function PartnersMarquee() {
     <section
       ref={sectionRef}
       id="partners"
+      data-partners-paused="true"
       data-torn="both"
       aria-label="Worked and learned with"
       style={{ clipPath: TORN_BOTH_CLIP }}

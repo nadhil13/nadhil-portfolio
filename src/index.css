@@ -52,6 +52,14 @@
   .font-hand {
     font-family: var(--font-hand);
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  [role="button"]:focus-visible,
+  [role="tab"]:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
 }
 
 /* Subtle graph paper grid for hero */
@@ -338,6 +346,12 @@
 
 .signature-write-anim {
   animation: signature-write 3.8s steps(34) infinite;
+}
+
+.hello-paused .portrait-float-anim,
+.hello-paused .portrait-shadow-anim,
+.hello-paused .signature-write-anim {
+  animation-play-state: paused !important;
 }
 
 @keyframes bubble-pop {

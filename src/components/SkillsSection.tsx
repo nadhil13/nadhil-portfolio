@@ -266,7 +266,7 @@ export function SkillsSection() {
                           >
                             <span
                               className="shrink-0 font-mono text-[11px] font-bold tabular-nums"
-                              style={{ color: 'var(--accent)' }}
+                              style={{ color: 'color-mix(in srgb, var(--accent) 62%, #111111)' }}
                             >
                               {String(idx + 1).padStart(2, '0')}
                             </span>

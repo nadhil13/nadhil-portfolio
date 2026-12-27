@@ -195,13 +195,13 @@ export function ServicesSection() {
                     : '0 18px 36px -14px rgba(0, 0, 0, 0.34)',
                   cursor: isFront ? 'default' : 'pointer',
                 }}
-                className="fcard p-4"
+                className="fcard p-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
               >
                 {/* Top row: monospace number | round pin */}
                 <div className="mb-2.5 flex items-center justify-between">
                   <span
                     className="font-mono text-[12px] font-bold tracking-[0.12em]"
-                    style={{ color: service.color }}
+                    style={{ color: `color-mix(in srgb, ${service.color} 62%, #111111)` }}
                   >
                     {num}
                   </span>
@@ -209,7 +209,7 @@ export function ServicesSection() {
                     aria-hidden="true"
                     style={{
                       borderColor: `${service.color}55`,
-                      color: service.color,
+                      color: `color-mix(in srgb, ${service.color} 62%, #111111)`,
                     }}
                     className="flex h-6 w-6 items-center justify-center rounded-full border text-[11px] leading-none"
                   >
@@ -266,7 +266,7 @@ export function ServicesSection() {
                     <div className="min-w-0">
                       <div
                         className="font-wide text-[18px] font-black leading-none tabular-nums"
-                        style={{ color: service.color }}
+                        style={{ color: `color-mix(in srgb, ${service.color} 62%, #111111)` }}
                       >
                         {service.stat}
                       </div>
@@ -299,7 +299,7 @@ export function ServicesSection() {
                         key={tag}
                         style={{
                           backgroundColor: `${service.color}18`,
-                          color: service.color,
+                          color: `color-mix(in srgb, ${service.color} 62%, #111111)`,
                         }}
                         className="rounded-full px-2.5 py-0.5 text-[10.5px] font-bold leading-tight"
                       >
@@ -335,7 +335,7 @@ export function ServicesSection() {
                   aria-selected={active}
                   aria-label={`Show ${service.title}`}
                   onClick={() => setCurrent(idx)}
-                  className={`h-2.5 cursor-pointer rounded-full transition-all duration-300 ${
+                  className={`h-2.5 cursor-pointer rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                     active ? 'w-7 bg-white' : 'w-2.5 bg-white/45 hover:bg-white/75'
                   }`}
                 />
@@ -359,14 +359,14 @@ export function ServicesSection() {
         Open to internships:{' '}
         <a
           href={`mailto:${profile.email}`}
-          className="font-bold text-[#111111] underline underline-offset-4 transition-colors hover:text-[var(--accent)]"
+          className="font-bold text-[#111111] underline underline-offset-4 transition-colors hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
         >
           {profile.email}
         </a>{' '}
         ·{' '}
         <a
           href="#projects"
-          className="font-semibold text-[#111111] underline underline-offset-4 transition-colors hover:text-[var(--accent)]"
+          className="font-semibold text-[#111111] underline underline-offset-4 transition-colors hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
         >
           or see my projects ↑
         </a>

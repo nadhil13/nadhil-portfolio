@@ -1,0 +1,400 @@
+media:
+  input: site/media
+  output: /media
+
+content:
+  - name: profile
+    label: Profile
+    type: file
+    path: data/profile.json
+    format: json
+    fields:
+      - name: full_name
+        label: Full name
+        type: string
+        required: true
+      - name: nickname
+        label: Nickname
+        type: string
+        required: true
+      - name: greeting
+        label: Greeting
+        type: string
+      - name: intro_1
+        label: Intro paragraph 1
+        type: text
+      - name: intro_2
+        label: Intro paragraph 2
+        type: text
+      - name: city
+        label: City
+        type: string
+      - name: email
+        label: Email
+        type: string
+      - name: photo
+        label: Portrait photo
+        type: image
+      - name: education
+        label: Education
+        type: object
+        list: true
+        fields:
+          - name: degree
+            label: Degree
+            type: string
+          - name: school
+            label: School
+            type: string
+          - name: period
+            label: Period
+            type: string
+          - name: note
+            label: Note
+            type: string
+      - name: experience
+        label: Experience
+        type: object
+        list: true
+        fields:
+          - name: period
+            label: Period
+            type: string
+          - name: position
+            label: Position
+            type: string
+          - name: organization
+            label: Organization
+            type: string
+          - name: summary
+            label: Summary
+            type: string
+          - name: url
+            label: URL
+            type: string
+      - name: community
+        label: Community
+        type: string
+        list: true
+      - name: certified
+        label: Certified
+        type: string
+        list: true
+      - name: languages
+        label: Languages
+        type: string
+        list: true
+
+  - name: hero
+    label: Hero roles
+    type: file
+    path: data/hero.json
+    format: json
+    list: true
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: meta
+        label: Meta label
+        type: string
+      - name: desc
+        label: Description
+        type: text
+      - name: color
+        label: Accent colour
+        type: string
+      - name: cutout
+        label: Cutout photo
+        type: image
+      - name: size
+        label: Size multiplier
+        type: number
+
+  - name: projects
+    label: Projects
+    type: file
+    path: data/projects.json
+    format: json
+    list: true
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: period
+        label: Period
+        type: string
+      - name: role
+        label: Role
+        type: string
+      - name: tagline
+        label: Tagline
+        type: text
+      - name: points
+        label: Key points
+        type: object
+        list: true
+        fields:
+          - name: bold
+            label: Bold lead-in
+            type: string
+          - name: text
+            label: Text
+            type: string
+      - name: link_label
+        label: Link label
+        type: string
+      - name: link_url
+        label: Link URL
+        type: string
+      - name: show_products
+        label: Show products
+        type: boolean
+        default: false
+      - name: image
+        label: Project image
+        type: image
+      - name: image_alt
+        label: Image alt text
+        type: string
+      - name: image_focus
+        label: Image focus
+        type: string
+      - name: image_ratio
+        label: Image ratio
+        type: select
+        options:
+          values:
+            - wide
+            - "4:3"
+            - square
+        default: wide
+      - name: background
+        label: Background colour
+        type: string
+      - name: text_color
+        label: Text colour
+        type: string
+      - name: highlight
+        label: Highlight colour
+        type: string
+      - name: tilt
+        label: Tilt angle
+        type: number
+
+  - name: services
+    label: Services
+    type: file
+    path: data/services.json
+    format: json
+    list: true
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: who
+        label: Who
+        type: string
+      - name: where
+        label: Location
+        type: string
+      - name: icon
+        label: Icon emoji
+        type: string
+      - name: image
+        label: Photo
+        type: image
+      - name: image_focus
+        label: Image focus
+        type: string
+      - name: role
+        label: Role line
+        type: string
+      - name: stat
+        label: Stat
+        type: string
+      - name: stat_label
+        label: Stat label
+        type: string
+      - name: button_label
+        label: Button label
+        type: string
+      - name: button_url
+        label: Button URL
+        type: string
+      - name: tags
+        label: Tags
+        type: string
+        list: true
+      - name: color
+        label: Accent colour
+        type: string
+
+  - name: testimonial
+    label: Testimonial
+    type: file
+    path: data/testimonial.json
+    format: json
+    fields:
+      - name: label
+        label: Sticky note label
+        type: string
+      - name: quote
+        label: Quote
+        type: text
+      - name: name
+        label: Name
+        type: string
+      - name: role
+        label: Role
+        type: string
+
+  - name: skills
+    label: Skills
+    type: file
+    path: data/skills.json
+    format: json
+    list: true
+    fields:
+      - name: role
+        label: Role heading
+        type: string
+        required: true
+      - name: wide
+        label: Full-width sheet
+        type: boolean
+        default: false
+      - name: toolkit
+        label: Toolkit
+        type: string
+        list: true
+      - name: hard_skills
+        label: Hard skills
+        type: object
+        list: true
+        fields:
+          - name: title
+            label: Title
+            type: string
+          - name: detail
+            label: Detail
+            type: string
+      - name: soft_skills
+        label: Soft skills
+        type: string
+        list: true
+      - name: groups
+        label: Certification groups
+        type: object
+        list: true
+        fields:
+          - name: name
+            label: Group name
+            type: string
+          - name: items
+            label: Items
+            type: string
+            list: true
+
+  - name: achievements
+    label: Achievements
+    type: file
+    path: data/achievements.json
+    format: json
+    list: true
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: detail
+        label: Detail
+        type: string
+
+  - name: journey
+    label: Journey
+    type: file
+    path: data/journey.json
+    format: json
+    list: true
+    fields:
+      - name: year
+        label: Year
+        type: number
+        required: true
+      - name: color
+        label: Book colour
+        type: string
+      - name: cover
+        label: Cover photo
+        type: image
+      - name: photos
+        label: Photos
+        type: object
+        list: true
+        fields:
+          - name: image
+            label: Photo
+            type: image
+          - name: caption
+            label: Caption
+            type: string
+          - name: pair_with_next
+            label: Pair with next
+            type: boolean
+            default: false
+
+  - name: partners
+    label: Partners
+    type: file
+    path: data/partners.json
+    format: json
+    fields:
+      - name: row_1
+        label: Row 1
+        type: string
+        list: true
+      - name: row_2
+        label: Row 2
+        type: string
+        list: true
+
+  - name: products
+    label: Products
+    type: file
+    path: data/products.json
+    format: json
+    list: true
+    fields:
+      - name: name
+        label: Name
+        type: string
+        required: true
+      - name: kind
+        label: Kind
+        type: string
+      - name: price
+        label: Price
+        type: string
+      - name: color
+        label: Accent colour
+        type: string
+
+  - name: contact
+    label: Contact
+    type: file
+    path: data/contact.json
+    format: json
+    list: true
+    fields:
+      - name: label
+        label: Label
+        type: string
+        required: true
+      - name: url
+        label: URL
+        type: string
+        required: true
