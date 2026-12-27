@@ -336,7 +336,7 @@ export function ServicesSection() {
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
 
-          <div className="flex items-center gap-2" role="tablist" aria-label="Choose a service card">
+          <div className="flex items-center" role="tablist" aria-label="Choose a service card">
             {services.map((service, idx) => {
               const active = idx === current;
               return (
@@ -347,10 +347,15 @@ export function ServicesSection() {
                   aria-selected={active}
                   aria-label={`Show ${service.title}`}
                   onClick={() => setCurrent(idx)}
-                  className={`h-2.5 cursor-pointer rounded-full transition-[transform,opacity,background-color] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                    active ? 'w-7 bg-white' : 'w-2.5 bg-white/45 hover:bg-white/75'
-                  }`}
-                />
+                  className="group flex h-11 min-w-6 cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`block h-2.5 rounded-full transition-[width,background-color] duration-300 ${
+                      active ? 'w-7 bg-white' : 'w-2.5 bg-white/45 group-hover:bg-white/75'
+                    }`}
+                  />
+                </button>
               );
             })}
           </div>

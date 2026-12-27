@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
 import { ArrowUpRight, X } from 'lucide-react';
 import type { ProjectItem } from '../lib/portfolioData';
+import { useDialog } from '../lib/useDialog';
 import { SafeImage } from './SafeImage';
 
 interface ProjectModalProps {
@@ -9,21 +9,7 @@ interface ProjectModalProps {
 }
 
 export function ProjectModal({ project, onClose }: ProjectModalProps) {
-  useEffect(() => {
-    if (!project) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [project, onClose]);
+  const dialogRef = useDialog<HTMLDivElement>(project !== null, onClose);
 
   if (!project) return null;
 
@@ -31,11 +17,12 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-modal-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 md:p-6"
+      className="popup-backdrop fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4 md:p-6"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -43,7 +30,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
           backgroundColor: project.background,
           color: project.text_color,
         }}
-        className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl shadow-2xl"
+        className="popup-card relative max-h-[90vh] max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-2xl shadow-2xl"
       >
         <button
           type="button"

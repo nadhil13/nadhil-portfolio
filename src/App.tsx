@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { MarqueeBand } from './components/MarqueeBand';
@@ -17,6 +17,21 @@ import { PhotoLightbox } from './components/PhotoLightbox';
 import { heroRoles, type ProjectItem } from './lib/portfolioData';
 import { initMotionRoot } from './lib/motionLoop';
 import { liteMode } from './lib/liteMode';
+import { initReveal } from './lib/reveal';
+
+// The hero changes role every 5 seconds. Everything below it must not re-render each time.
+const Nav = memo(Navbar);
+const Band = memo(MarqueeBand);
+const Hello = memo(HelloSection);
+const Partners = memo(PartnersMarquee);
+const Projects = memo(ProjectsSection);
+const Services = memo(ServicesSection);
+const Testimonial = memo(TestimonialSection);
+const Skills = memo(SkillsSection);
+const MidCta = memo(MidCtaSection);
+const Achievements = memo(AchievementsSection);
+const Journey = memo(JourneySection);
+const Footer = memo(FooterSection);
 
 export default function App() {
   const [activeRoleIndex, setActiveRoleIndex] = useState(0);
@@ -27,21 +42,29 @@ export default function App() {
   }>({ photos: [], index: null });
 
   useEffect(() => {
-    liteMode();
-    return initMotionRoot();
+    const stopMotion = initMotionRoot();
+    const stopLite = liteMode();
+    const stopReveal = initReveal();
+    return () => {
+      stopReveal();
+      stopLite();
+      stopMotion();
+    };
   }, []);
 
-  const handleOpenPhoto = (photos: FlatJourneyPhoto[], index: number) => {
+  const handleOpenPhoto = useCallback((photos: FlatJourneyPhoto[], index: number) => {
     setLightboxState({ photos, index });
-  };
+  }, []);
 
-  const handleCloseLightbox = () => {
+  const handleCloseLightbox = useCallback(() => {
     setLightboxState((prev) => ({ ...prev, index: null }));
-  };
+  }, []);
 
-  const handleChangeLightboxIndex = (index: number) => {
+  const handleChangeLightboxIndex = useCallback((index: number) => {
     setLightboxState((prev) => ({ ...prev, index }));
-  };
+  }, []);
+
+  const handleCloseProject = useCallback(() => setActiveProject(null), []);
 
   const activeAccent = heroRoles[activeRoleIndex]?.color ?? '#E8392B';
 
@@ -55,26 +78,26 @@ export default function App() {
         aria-hidden="true"
         className="scroll-progress-bar"
       />
-      <Navbar />
+      <Nav />
       <main>
         <HeroSection activeRoleIndex={activeRoleIndex} onSelectRole={setActiveRoleIndex} />
-        <MarqueeBand />
-        <HelloSection />
-        <PartnersMarquee />
-        <ProjectsSection onOpenProject={setActiveProject} />
-        <ServicesSection />
-        <TestimonialSection />
-        <SkillsSection />
-        <MidCtaSection />
-        <AchievementsSection />
-        <JourneySection
+        <Band />
+        <Hello />
+        <Partners />
+        <Projects onOpenProject={setActiveProject} />
+        <Services />
+        <Testimonial />
+        <Skills />
+        <MidCta />
+        <Achievements />
+        <Journey
           onOpenPhoto={handleOpenPhoto}
           isLightboxOpen={lightboxState.index !== null}
         />
       </main>
-      <FooterSection />
+      <Footer />
 
-      <ProjectModal project={activeProject} onClose={() => setActiveProject(null)} />
+      <ProjectModal project={activeProject} onClose={handleCloseProject} />
       <PhotoLightbox
         photos={lightboxState.photos}
         currentIndex={lightboxState.index}

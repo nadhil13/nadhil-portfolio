@@ -156,7 +156,7 @@ export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
                 className="folder-panel"
               >
                 {/* LEFT COLUMN: Meta, Title, Tagline, Bullets, Link */}
-                <div className="flex min-w-0 flex-col items-start">
+                <div className="folder-text flex min-w-0 flex-col items-start">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] opacity-85">
                     <span className="inline-flex items-center gap-2">
                       <span
@@ -203,7 +203,7 @@ export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
                       href={project.link_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-8 inline-flex items-center gap-2 border-b-2 border-current pb-1 font-mono text-[12px] font-bold uppercase tracking-[0.14em] transition-opacity duration-150 hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+                      className="project-link relative mt-8 inline-flex items-center gap-2 border-b-2 border-current pb-1 font-mono text-[12px] font-bold uppercase tracking-[0.14em] transition-opacity duration-150 hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
                     >
                       <span>{project.link_label || 'View project'}</span>
                       <span aria-hidden="true">↗</span>

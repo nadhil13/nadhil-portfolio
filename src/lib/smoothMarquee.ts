@@ -1,3 +1,5 @@
+import { registerMotionTask } from './motionLoop';
+
 export interface SmoothMarqueeHandle {
   setPaused: (paused: boolean) => void;
   destroy: () => void;
@@ -120,6 +122,17 @@ export function smoothMarquee(
   mq.addEventListener('change', onReducedChange);
   window.addEventListener('resize', onResize, { passive: true });
 
+  // Scroll faster and the text runs faster, then it calms down again.
+  // The rate moves in half steps, so the browser is not asked for an update on every frame.
+  let rate = 1;
+  const stopBoost = registerMotionTask((frame) => {
+    if (!anim || !inView || frame.reduced) return;
+    const wanted = 1 + Math.min(4, Math.round(Math.abs(frame.scrollVelocity) * 0.12) / 2);
+    if (wanted === rate) return;
+    rate = wanted;
+    anim.updatePlaybackRate(rate);
+  });
+
   // Wait one micro-turn after fonts/layout so group width is accurate
   build();
   if (document.fonts && typeof document.fonts.ready?.then === 'function') {
@@ -135,6 +148,7 @@ export function smoothMarquee(
     },
     destroy: () => {
       destroyed = true;
+      stopBoost();
       if (anim) {
         anim.cancel();
         anim = null;

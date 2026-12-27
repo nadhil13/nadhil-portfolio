@@ -3,7 +3,7 @@
     "title": "PERFORMA ITPLN",
     "period": "Sep – Dec 2026",
     "role": "Software Development Intern · PRP ITPLN",
-    "tagline": "A web platform that digitizes the university's KPI management, replacing spreadsheet-based reporting.",
+    "tagline": "A web platform that moves the university's KPI management from Excel files into one system.",
     "points": [
       {
         "bold": "29 indicators",
@@ -46,7 +46,7 @@
       },
       {
         "bold": "Built with",
-        "text": "TypeScript, during a one-month internship."
+        "text": "React, TypeScript and Tailwind CSS during a one-month internship."
       }
     ],
     "link_label": "View project",
@@ -65,15 +65,15 @@
     "title": "GridForecast",
     "period": "2026",
     "role": "Machine learning · Web app",
-    "tagline": "A machine-learning platform that forecasts national electricity demand.",
+    "tagline": "A web app that forecasts national electricity demand with a trained regression model.",
     "points": [
       {
-        "bold": "Two models:",
-        "text": "Linear Regression and SVR, forecasting demand from 2025 to 2050."
+        "bold": "Linear regression",
+        "text": "with an R² of 0.96, forecasting demand in TWh from 2025 to 2050."
       },
       {
-        "bold": "Full stack:",
-        "text": "Next.js and Framer Motion in front, FastAPI behind."
+        "bold": "Runs in the browser:",
+        "text": "Next.js and TypeScript, with carbon impact and CSV export."
       },
       {
         "bold": "Open source",
@@ -100,7 +100,7 @@
     "points": [
       {
         "bold": "Sugeno fuzzy logic",
-        "text": "turns household usage into recommendations."
+        "text": "with 9 rules turns household usage into recommendations."
       },
       {
         "bold": "Transparent maths:",
@@ -108,7 +108,7 @@
       },
       {
         "bold": "Built with",
-        "text": "JavaScript."
+        "text": "React, Vite and Recharts."
       }
     ],
     "link_label": "View project",
@@ -135,7 +135,7 @@
       },
       {
         "bold": "Admin dashboard",
-        "text": "for managing inventory."
+        "text": "with login, full inventory management and CSV export."
       },
       {
         "bold": "Built with",

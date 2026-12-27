@@ -14,7 +14,7 @@
     "hard_skills": [
       {
         "title": "Full-stack web development",
-        "detail": "React, Next.js, Laravel and FastAPI"
+        "detail": "React, Next.js, Laravel and PHP"
       },
       {
         "title": "Software architecture",
@@ -44,7 +44,6 @@
     "toolkit": [
       "Python",
       "R",
-      "FastAPI",
       "Jupyter",
       "Google Colab",
       "Google Cloud"

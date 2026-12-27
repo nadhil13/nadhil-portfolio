@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Fonts are served from this site: no request to another server */
+@font-face{font-family:'Unbounded';src:url('/fonts/unbounded.woff2') format('woff2');font-weight:600 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Plus Jakarta Sans';src:url('/fonts/plus-jakarta-sans.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:'Caveat';src:url('/fonts/caveat.woff2') format('woff2');font-weight:600 700;font-style:normal;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url('/fonts/jetbrains-mono.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:'Archivo';src:url('/fonts/archivo-wide.woff2') format('woff2');font-weight:800 900;font-stretch:125%;font-style:normal;font-display:swap}
+
 @theme {
   --font-display: "Unbounded", system-ui, -apple-system, sans-serif;
   --font-wide: "Unbounded", system-ui, -apple-system, sans-serif;
@@ -335,8 +342,8 @@
   0% {
     clip-path: inset(0 100% 0 0);
   }
-  58%,
-  88% {
+  22%,
+  94% {
     clip-path: inset(0 0% 0 0);
   }
   100% {
@@ -345,7 +352,7 @@
 }
 
 .signature-write-anim {
-  animation: signature-write 3.8s steps(34) infinite;
+  animation: signature-write 10s steps(60) infinite;
 }
 
 .hello-paused .portrait-float-anim,
@@ -700,6 +707,9 @@
   }
   .hello-col-3 {
     grid-column: auto;
+  }
+  #hello {
+    padding-top: 40px;
   }
 }
 
@@ -1259,6 +1269,89 @@ html.motion-ready .journey-shelf.is-in .shelf-book-slot {
   }
 }
 
+/* ==========================================================================
+   MOTION UPGRADE. Only transform, translate, scale, rotate, opacity and clip-path move.
+   ========================================================================== */
+
+/* Hero: baked black outline for the front photo, soft idle float, turning stars */
+.char-ink { opacity: 0; transition: opacity 0.35s ease; }
+.char[data-front="true"] .char-ink { opacity: 1; }
+.char[data-front="true"] .char-bob { animation: char-bob 5.5s ease-in-out infinite; }
+@keyframes char-bob { 50% { transform: translateY(-1.1%) rotate(0.35deg); } }
+.hero-star { display: inline-block; animation: star-turn 16s linear infinite; }
+.hero-star-b { animation-direction: reverse; animation-duration: 11s; }
+@keyframes star-turn { to { transform: rotate(360deg); } }
+[data-hero-paused="true"] .char-bob, [data-hero-paused="true"] .hero-star { animation-play-state: paused; }
+
+/* Menu: line under the current section */
+.nav-link { position: relative; transition: color 0.15s ease; }
+.nav-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: 5px; height: 3px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.35s var(--ease-out); }
+.nav-link[aria-current="true"] { color: #111; font-weight: 700; }
+.nav-link[aria-current="true"]::after { transform: scaleX(1); }
+@media (hover: hover) { .nav-link:hover::after { transform: scaleX(1); } }
+
+/* Phone and tablet menu */
+.mobile-menu { animation: menu-in 0.42s var(--ease-out) both; }
+@keyframes menu-in { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0% 0); } }
+.mobile-menu-link { animation: menu-link-in 0.5s var(--ease-out) both; animation-delay: calc(90ms + var(--i) * 45ms); }
+@keyframes menu-link-in { from { opacity: 0; transform: translateX(-34px); } }
+
+/* Entrance of texts, rows and buttons (src/lib/reveal.ts) */
+[data-rv] { transition: opacity 0.6s ease var(--rv-delay, 0ms), translate 0.8s var(--ease-out) var(--rv-delay, 0ms), scale 0.6s var(--ease-pop) var(--rv-delay, 0ms), clip-path 0.9s var(--ease) var(--rv-delay, 0ms) !important; }
+[data-rv="wait"] { opacity: 0; }
+[data-rv="wait"][data-rv-kind="rise"] { translate: 0 30px; }
+[data-rv="wait"][data-rv-kind="side"] { translate: -28px 0; }
+[data-rv="wait"][data-rv-kind="pop"] { scale: 0.6; }
+[data-rv="wait"][data-rv-kind="write"] { opacity: 1; clip-path: inset(-20% 100% -20% 0); }
+[data-rv="in"][data-rv-kind="write"] { clip-path: inset(-20% -8% -20% 0); }
+
+/* Partners: both rows slide in from opposite sides */
+html.motion-ready .partners-row { transition: translate 1.1s var(--ease-out), opacity 0.5s ease; }
+html.motion-ready .partners-row + .partners-row { transition-delay: 0.12s; }
+html.motion-ready .partners-rows:not(.is-in) .partners-row { translate: 18vw 0; opacity: 0; }
+html.motion-ready .partners-rows:not(.is-in) .partners-row + .partners-row { translate: -18vw 0; }
+
+/* Project photos drift a little inside their frame while you scroll (browsers that support it) */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .shot-frame img { scale: 1.07; animation: shot-drift linear both; animation-timeline: view(); }
+    @keyframes shot-drift { from { translate: 0 -3%; } to { translate: 0 3%; } }
+  }
+}
+.project-link::before { content: ""; position: absolute; inset: -12px -10px; }
+.project-link > span:last-child { transition: transform 0.25s var(--ease-pop); }
+@media (hover: hover) { .project-link:hover > span:last-child { transform: translate(4px, -4px); } }
+
+/* Services: the front card breathes, so it is clear that it can be picked up */
+.fcard[data-front="true"] { animation: card-float 5s ease-in-out infinite; }
+.fcard[data-tilting="true"], .cutting-mat[data-fanned="false"] .fcard { animation: none; }
+@keyframes card-float { 50% { translate: 0 -7px; } }
+
+/* Achievements: the medals swing when the cards have landed, and again on hover */
+.aw-ic { transform-origin: 50% 4%; }
+html.motion-ready .aw-grid:not(.aw-wait) .aw-ic { animation: medal-swing 1.6s ease-out 0.45s both; }
+@keyframes medal-swing { 0% { rotate: 0deg; } 18% { rotate: 15deg; } 38% { rotate: -11deg; } 58% { rotate: 6deg; } 78% { rotate: -3deg; } 100% { rotate: 0deg; } }
+@media (hover: hover) { html.motion-ready .aw:hover .aw-ic { animation: medal-hover 0.9s ease-out; } }
+@keyframes medal-hover { 25% { rotate: 13deg; } 55% { rotate: -9deg; } 80% { rotate: 4deg; } }
+
+/* Scrapbook: opening, and a shadow that passes over the page while it turns */
+.journey-reader { animation: reader-in 0.6s var(--ease-out) both; }
+@keyframes reader-in { from { opacity: 0; transform: translateY(26px) scale(0.94); } }
+.leaf-shade { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.04) 70%); z-index: 6; }
+.book-face-back .leaf-shade { transform: scaleX(-1); }
+.book-leaf.is-flipped .leaf-shade { animation: leaf-shade 0.95s ease both; }
+.book-leaf:not(.is-flipped) .leaf-shade { animation: leaf-shade-back 0.95s ease both; }
+@keyframes leaf-shade { 0%, 100% { opacity: 0; } 45% { opacity: 0.85; } }
+@keyframes leaf-shade-back { 0%, 100% { opacity: 0; } 45% { opacity: 0.85; } }
+
+/* Popups */
+.popup-backdrop { animation: backdrop-in 0.25s ease both; }
+@keyframes backdrop-in { from { opacity: 0; } }
+.popup-card { animation: popup-in 0.45s var(--ease-out) both; }
+@keyframes popup-in { from { opacity: 0; transform: translateY(40px) scale(0.95) rotate(-1.2deg); } }
+.photo-in { transform: rotate(var(--tilt, 0deg)); animation: photo-in 0.45s var(--ease-out) both; }
+@keyframes photo-in { from { opacity: 0; transform: translateX(var(--from, 0)) scale(0.94) rotate(calc(var(--tilt, 0deg) + 4deg)); } }
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1323,8 +1416,23 @@ html.motion-ready .journey-shelf.is-in .shelf-book-slot {
   .snap {
     transition: none !important;
   }
+
+  .char-bob,
+  .hero-star,
+  .mobile-menu,
+  .mobile-menu-link,
+  .fcard,
+  .aw-ic,
+  .journey-reader,
+  .leaf-shade,
+  .popup-backdrop,
+  .popup-card,
+  .photo-in {
+    animation: none !important;
+  }
 }
 
 /* Lite mode for low-power devices and Save-Data connections */
 .lite .fs-tw,.lite .fs-crown,.lite .fs-glide,.lite .fs-ring,.lite .fs-glint{animation:none!important}
 .lite .fs-ring,.lite .fs-spark:nth-of-type(even){display:none}
+.lite .char-bob,.lite .hero-star,.lite .fcard{animation:none!important}

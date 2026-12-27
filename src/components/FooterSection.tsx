@@ -590,7 +590,7 @@ export function FooterSection() {
       <div ref={sceneBoxRef} className="-mx-[5vw] w-[calc(100%+10vw)]" />
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-5 text-left font-wide text-[12px] font-bold uppercase tracking-[0.02em] text-[#F1F0EC]">
-        <span>© 2026 {profile.full_name}</span>
+        <span className="whitespace-nowrap max-sm:text-[min(12px,3vw)]">© 2026 {profile.full_name}</span>
         <span>✸ Software · Data &amp; AI · QA · Product</span>
       </div>
     </footer>

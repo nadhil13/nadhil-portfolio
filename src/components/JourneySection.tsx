@@ -547,7 +547,7 @@ export function JourneySection({ onOpenPhoto, isLightboxOpen = false }: JourneyS
         </div>
       ) : (
         /* 3D BOOK READER VIEW */
-        <div className="mx-auto max-w-[960px]">
+        <div className="journey-reader mx-auto max-w-[960px]">
           <div
             ref={stageRef}
             onTouchStart={handleTouchStart}
@@ -582,6 +582,7 @@ export function JourneySection({ onOpenPhoto, isLightboxOpen = false }: JourneyS
                       aria-label={leaf.index === 0 ? 'Open book' : 'Next page'}
                     >
                       {renderFace(leaf.front, 'front')}
+                      <span aria-hidden="true" className="leaf-shade" />
                     </div>
 
                     {/* Back (left page when flipped) */}
@@ -593,6 +594,7 @@ export function JourneySection({ onOpenPhoto, isLightboxOpen = false }: JourneyS
                       aria-label="Previous page"
                     >
                       {renderFace(leaf.back, 'back')}
+                      <span aria-hidden="true" className="leaf-shade" />
                     </div>
                   </div>
                 );

@@ -5,7 +5,7 @@ export function MidCtaSection() {
       className="relative mx-auto max-w-[1360px] px-[4vw] py-6 md:py-10"
     >
       <div
-        className="mx-auto flex max-w-[760px] flex-col items-start justify-between gap-5 bg-white text-[#111111] shadow-[0_18px_40px_-14px_rgba(17,17,17,0.16)] sm:flex-row sm:items-center"
+        className="mid-cta mx-auto flex max-w-[760px] flex-col items-start justify-between gap-5 bg-white text-[#111111] shadow-[0_18px_40px_-14px_rgba(17,17,17,0.16)] sm:flex-row sm:items-center"
         style={{
           padding: '28px 30px',
           transform: 'rotate(-0.8deg)',
@@ -26,7 +26,7 @@ export function MidCtaSection() {
         <a
           href="#services"
           style={{ boxShadow: '4px 4px 0 var(--accent)' }}
-          className="btn inline-flex shrink-0 items-center justify-center border-2 border-[#111111] bg-[#111111] px-4 py-3 font-mono text-[11.5px] font-bold uppercase tracking-[0.06em] text-white whitespace-nowrap transition-transform duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+          className="btn inline-flex shrink-0 items-center justify-center border-2 border-[#111111] bg-[#111111] px-4 py-3 font-mono text-[11.5px] font-bold uppercase tracking-[0.06em] text-white text-center transition-transform duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
         >
           See how we can work together →
         </a>

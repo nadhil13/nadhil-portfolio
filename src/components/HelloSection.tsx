@@ -68,7 +68,11 @@ export function HelloSection() {
       if (!container || !text) return;
       // Reserve ~42px for the curved arrow SVG + gap
       const available = container.clientWidth - 42;
-      setSigCompact(text.scrollWidth > available && available > 0);
+      // Always compare the width the text WOULD have at 30px. Comparing the current width
+      // made the size flip 30px <-> 24px forever and the whole page jump on some screens.
+      const currentSize = parseFloat(getComputedStyle(text).fontSize) || 30;
+      const widthAtFullSize = (text.offsetWidth * 30) / currentSize;
+      setSigCompact(available > 0 && widthAtFullSize > available);
     };
     checkFit();
     let lastW = window.innerWidth;
@@ -106,7 +110,7 @@ export function HelloSection() {
     return () => io.disconnect();
   }, []);
 
-  // Item 6: Scroll-lit word-by-word reveal for intro_1 (desktop >760px only)
+  // Item 6: Scroll-lit word-by-word reveal for intro_1 (all screens)
   useEffect(() => {
     const para = introRef.current;
     if (!para) return;
@@ -114,7 +118,7 @@ export function HelloSection() {
 
     const unregister = registerMotionTask((frame) => {
       const total = introWords.length;
-      if (frame.reduced || frame.mobile) {
+      if (frame.reduced) {
         if (lastSig !== 'full') {
           lastSig = 'full';
           for (let i = 0; i < total; i++) {
@@ -261,7 +265,7 @@ export function HelloSection() {
             </span>
           </div>
 
-          <p className="mt-6 text-[16px] font-bold leading-snug text-[#111111] md:text-[17px]">
+          <p className="hello-greeting mt-6 text-[16px] font-bold leading-snug text-[#111111] md:text-[17px]">
             {profile.greeting}
           </p>
           <p
@@ -281,7 +285,7 @@ export function HelloSection() {
               </span>
             ))}
           </p>
-          <p className="mt-3 text-[14px] leading-[1.68] text-[#52514C]">{profile.intro_2}</p>
+          <p className="hello-more mt-3 text-[14px] leading-[1.68] text-[#52514C]">{profile.intro_2}</p>
 
           {/* Education */}
           <div className="mt-9">
@@ -321,7 +325,7 @@ export function HelloSection() {
                     key={tool}
                     title={tool}
                     style={{ backgroundColor: bg }}
-                    className="flex h-[46px] w-[46px] items-center justify-center rounded-[10px] shadow-[0_4px_10px_rgba(0,0,0,0.08)] transition-transform duration-150 hover:-translate-y-1 hover:-rotate-4"
+                    className="tool-tile flex h-[46px] w-[46px] items-center justify-center rounded-[10px] shadow-[0_4px_10px_rgba(0,0,0,0.08)] transition-transform duration-150 hover:-translate-y-1 hover:-rotate-4"
                   >
                     {logo ? (
                       <img

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { partners } from '../lib/portfolioData';
 import { TORN_BOTH_CLIP } from '../lib/tornEdges';
 import { observeOnce } from '../lib/motionLoop';
@@ -57,12 +57,6 @@ export function PartnersMarquee() {
     };
   }, []);
 
-  const getStickerRot = (idx: number): string => {
-    if (idx % 3 === 0) return '-2deg';
-    if (idx % 3 === 1) return '1.5deg';
-    return '0deg';
-  };
-
   return (
     <section
       ref={sectionRef}
@@ -89,7 +83,7 @@ export function PartnersMarquee() {
       </div>
 
       {/* Two marquee sticker rows */}
-      <div className="mt-12 flex flex-col gap-6 md:mt-14 md:gap-7">
+      <div className={`partners-rows mt-12 flex flex-col gap-6 md:mt-14 md:gap-7${entered ? ' is-in' : ''}`}>
         <div
           className="partners-row overflow-hidden py-3"
           aria-label="Places I worked or volunteered with"
@@ -102,14 +96,7 @@ export function PartnersMarquee() {
                 <span
                   key={`r1-${idx}`}
                   aria-hidden={idx >= partners.row_1.length}
-                  data-sticker="true"
-                  style={
-                    {
-                      '--sticker-rot': getStickerRot(idx),
-                      '--sticker-delay': `${Math.min(idx % 6, 7) * 40}ms`,
-                    } as CSSProperties
-                  }
-                  className={`partner-sticker${entered ? ' is-in' : ''}`}
+                  className="partner-sticker"
                 >
                   {name}
                 </span>
@@ -130,14 +117,7 @@ export function PartnersMarquee() {
                 <span
                   key={`r2-${idx}`}
                   aria-hidden={idx >= partners.row_2.length}
-                  data-sticker="true"
-                  style={
-                    {
-                      '--sticker-rot': getStickerRot(idx),
-                      '--sticker-delay': `${Math.min(idx % 6, 7) * 40}ms`,
-                    } as CSSProperties
-                  }
-                  className={`partner-sticker${entered ? ' is-in' : ''}`}
+                  className="partner-sticker"
                 >
                   {name}
                 </span>

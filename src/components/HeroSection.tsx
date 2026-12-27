@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { heroRoles } from '../lib/portfolioData';
 import { TORN_BOTTOM_CLIP, TORN_ROUND_CLIP } from '../lib/tornEdges';
@@ -18,6 +18,13 @@ interface HeroSectionProps {
 const AUTOPLAY_MS = 5000;
 const TRANSITION_MS = 1100;
 const BURST_MS = 900;
+// Real pixel sizes, so the browser reserves the right space before a photo has loaded
+const PHOTO_SIZE: Record<string, [number, number]> = {
+  '/hero/swe.webp': [819, 1324],
+  '/hero/data.webp': [1179, 1324],
+  '/hero/qa.webp': [874, 1324],
+  '/hero/pba.webp': [954, 1324],
+};
 const LETTERS = ['N', 'A', 'D', 'H', 'I', 'L'];
 const MERIDIAN_INDICES = [0, 1, 2, 3, 4, 5];
 
@@ -39,10 +46,16 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
   const cardRef = useRef<HTMLDivElement | null>(null);
   const noteRef = useRef<HTMLDivElement | null>(null);
   const progressFillRef = useRef<HTMLDivElement | null>(null);
+  const letterRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const meridianRefs = useRef<(SVGEllipseElement | null)[]>([]);
   const charRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const charImgRefs = useRef<(HTMLImageElement | null)[]>([]);
-  const natAspectsRef = useRef<number[]>(heroRoles.map(() => 0.72));
+  const natAspectsRef = useRef<number[]>(
+    heroRoles.map((role) => {
+      const size = PHOTO_SIZE[role.cutout];
+      return size ? size[1] / size[0] : 1.5;
+    })
+  );
   const lastVisualKeyRef = useRef<string[]>(heroRoles.map(() => ''));
   const lastMeridianPosRef = useRef<number>(Number.NaN);
 
@@ -67,6 +80,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
   const activeIndexRef = useRef<number>(activeRoleIndex);
   const reducedMotionRef = useRef<boolean>(false);
   const cardBottomOffsetRef = useRef<number>(0);
+  const heroHeightRef = useRef<number>(0);
   const progressAnimRef = useRef<Animation | null>(null);
   const goToSlideRef = useRef<(targetIdx: number, restartAutoplay?: boolean) => void>(() => {});
   const willChangeActiveRef = useRef<boolean>(false);
@@ -153,6 +167,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
     const distFromHeroBottom = heroRect.bottom - cardRect.top;
 
     cardBottomOffsetRef.current = Math.max(0, distFromHeroBottom - 4);
+    heroHeightRef.current = heroRect.height;
     if (noteEl) {
       noteEl.style.bottom = `${Math.round(distFromHeroBottom + 42)}px`;
     }
@@ -210,7 +225,10 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
       const mobile = vw <= 760;
       const reduced = reducedMotionRef.current || (frame?.reduced ?? false);
       const R = vw * (mobile ? 0.34 : 0.25);
-      const baseH = vh * (mobile ? 0.5 : 0.8);
+      // On small phones the photo may reach the big name, but never the line above it
+      const roomOnPhone =
+        heroHeightRef.current - cardBottomOffsetRef.current - Math.max(vh * 0.15, 100) + 2;
+      const baseH = mobile ? Math.max(200, Math.min(vh * 0.5, roomOnPhone)) : vh * 0.8;
 
       // Smooth pointer magnet (hover desktop devices only)
       const useMagnet =
@@ -296,15 +314,13 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
         btn.style.zIndex = String(zIndex);
         btn.style.opacity = opacity.toFixed(3);
 
+        // The white and black sticker outlines are part of the image files, so nothing is
+        // recalculated while the photos move. Only the depth blur is a live filter.
         const visualKey = `${isFront ? 1 : 0}:${roundedBlur}`;
-        if (imgEl && lastVisualKeyRef.current[i] !== visualKey) {
+        if (lastVisualKeyRef.current[i] !== visualKey) {
           lastVisualKeyRef.current[i] = visualKey;
           btn.dataset.front = isFront ? 'true' : 'false';
-          imgEl.className = isFront
-            ? 'block h-full w-auto max-w-none select-none pointer-events-none char-sticker-front'
-            : 'block h-full w-auto max-w-none select-none pointer-events-none char-sticker';
-          imgEl.style.filter =
-            roundedBlur > 0 ? `blur(${roundedBlur.toFixed(2)}px) ${getOutlineShadow(isFront)}` : '';
+          if (imgEl) imgEl.style.filter = roundedBlur > 0 ? `blur(${roundedBlur.toFixed(2)}px)` : '';
         }
       }
 
@@ -312,6 +328,12 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
     },
     [N, drawMeridians]
   );
+
+  // Place the photos before the first paint, so they never jump into position
+  useLayoutEffect(() => {
+    syncMeasurements();
+    applyLayout(posRef.current);
+  }, [applyLayout, syncMeasurements]);
 
   const goToSlide = useCallback(
     (targetIdx: number, restartAutoplay = true) => {
@@ -343,6 +365,23 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
           active: true,
         };
         setCharWillChange(true);
+        // The big name does a small wave on every role change
+        const dir = delta < 0 ? -1 : 1;
+        letterRefs.current.forEach((el, idx) => {
+          el?.animate?.(
+            [
+              { transform: 'translateY(0) rotate(0deg)' },
+              { transform: `translateY(-9%) rotate(${dir * -2.5}deg)`, offset: 0.38 },
+              { transform: `translateY(2%) rotate(${dir * 0.8}deg)`, offset: 0.72 },
+              { transform: 'translateY(0) rotate(0deg)' },
+            ],
+            {
+              duration: 720,
+              delay: (dir > 0 ? idx : LETTERS.length - 1 - idx) * 45,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            }
+          );
+        });
       }
 
       if (restartAutoplay) {
@@ -513,6 +552,8 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
         return;
       }
       if (document.querySelector('[role="dialog"]')) return;
+      // The arrow keys belong to the hero only while the hero fills the screen
+      if (!inViewRef.current || window.scrollY > window.innerHeight * 0.5) return;
 
       if (e.key === 'ArrowRight') {
         e.preventDefault();
@@ -553,15 +594,9 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
       data-torn="bottom"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      onPointerEnter={() => {
-        hoveredRef.current = true;
-        syncAutoplayState();
-      }}
-      onPointerLeave={() => {
-        hoveredRef.current = false;
-        syncAutoplayState();
-      }}
-      onFocus={() => {
+      onFocus={(e) => {
+        // Only keyboard focus pauses the show; a mouse click on an arrow must not stop it
+        if (!(e.target as HTMLElement).matches(':focus-visible')) return;
         focusedRef.current = true;
         syncAutoplayState();
       }}
@@ -673,7 +708,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
         className="pointer-events-none absolute inset-0 z-[18]"
       >
         <div
-          className="hero-ui-enter pointer-events-none absolute left-1/2 top-[calc(15vh-24px)] flex w-[min(92vw,1500px)] -translate-x-1/2 items-center justify-between font-wide text-[10px] font-extrabold tracking-[0.06em] text-[#111111] uppercase md:top-[calc(16vh-26px)] md:text-[13px]"
+          className="hero-ui-enter pointer-events-none absolute left-1/2 top-[max(calc(15vh-24px),76px)] flex w-[min(92vw,1500px)] -translate-x-1/2 items-center justify-between font-wide text-[10px] font-extrabold tracking-[0.06em] text-[#111111] uppercase md:top-[max(calc(16vh-26px),82px)] md:text-[13px]"
           style={{ animationDelay: '720ms' }}
         >
           <span className="md:hidden">SOFTWARE / DATA &amp; AI / QA / PRODUCT</span>
@@ -683,10 +718,16 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
 
         <h1
           aria-label="NADHIL"
-          className="pointer-events-none absolute left-1/2 top-[15vh] flex -translate-x-1/2 select-none font-wide text-[17.6vw] font-black leading-[0.82] tracking-[-0.03em] text-[#111111] uppercase md:top-[16vh] md:text-[min(17.5vw,27vh)]"
+          className="pointer-events-none absolute left-1/2 top-[max(15vh,100px)] flex -translate-x-1/2 select-none font-wide text-[17.6vw] font-black leading-[0.82] tracking-[-0.03em] text-[#111111] uppercase md:top-[max(16vh,108px)] md:text-[min(17.5vw,27vh)]"
         >
           {LETTERS.map((letter, idx) => (
-            <span key={idx} className="inline-block overflow-hidden pb-[0.06em]">
+            <span
+              key={idx}
+              ref={(el) => {
+                letterRefs.current[idx] = el;
+              }}
+              className="inline-block overflow-hidden pb-[0.06em]"
+            >
               <span
                 className="hero-letter-rise inline-block"
                 style={{ animationDelay: `${100 + idx * 55}ms` }}
@@ -700,9 +741,11 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
         <div
           aria-hidden="true"
           className="hero-ui-enter pointer-events-none absolute left-1/2 hidden -translate-x-1/2 text-[26px] leading-none tracking-[0.25em] text-[#111111]/85 md:block"
-          style={{ top: 'calc(16vh + min(17.5vw, 27vh) * 0.88)', animationDelay: '780ms' }}
+          style={{ top: 'calc(max(16vh, 108px) + min(17.5vw, 27vh) * 0.88)', animationDelay: '780ms' }}
         >
-          ✸✦✺
+          <span className="hero-star">✸</span>
+          <span className="hero-star hero-star-b">✦</span>
+          <span className="hero-star">✺</span>
         </div>
       </div>
 
@@ -719,12 +762,27 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
             onClick={() => goToSlide(i)}
             className="char pointer-events-auto absolute left-1/2 bottom-[-2vh] origin-bottom cursor-pointer border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-[#111111]"
           >
-            <span className={`block h-full w-auto${i === 0 ? ' hero-photo-enter' : ''}`}>
+            <span className={`char-body relative block h-full w-auto${i === 0 ? ' hero-photo-enter' : ''}`}>
+              <span className="char-bob relative block h-full w-auto">
+              {/* Black outline, shown only behind the front photo */}
+              <img
+                src={role.cutout.replace(/\.(\w+)$/, '-ink.$1')}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                decoding="async"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+                className="char-ink pointer-events-none absolute inset-0 h-full w-full max-w-none select-none"
+              />
               <img
                 ref={(el) => {
                   charImgRefs.current[i] = el;
                 }}
                 src={role.cutout}
+                width={PHOTO_SIZE[role.cutout]?.[0]}
+                height={PHOTO_SIZE[role.cutout]?.[1]}
                 alt={`Nadhil — ${role.title}`}
                 loading="eager"
                 decoding={i === 0 ? 'sync' : 'async'}
@@ -738,8 +796,9 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
                   syncMeasurements();
                   applyLayout(posRef.current);
                 }}
-                className="block h-full w-auto max-w-none select-none pointer-events-none char-sticker"
+                className="relative block h-full w-auto max-w-none select-none pointer-events-none"
               />
+              </span>
             </span>
           </button>
         ))}
@@ -749,7 +808,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
       <div
         ref={noteRef}
         style={{ animationDelay: '840ms' }}
-        className="hero-ui-enter pointer-events-none absolute left-[4vw] z-[40] hidden -rotate-4 items-end gap-2 font-hand text-[clamp(22px,1.8vw,28px)] font-bold leading-[1.08] text-[#111111] md:flex"
+        className="hero-ui-enter pointer-events-none absolute left-[4vw] z-[40] hidden -rotate-4 items-end gap-2 font-hand text-[clamp(22px,1.8vw,28px)] font-bold leading-[1.08] text-[#111111] min-[1100px]:flex"
       >
         <div>
           that&apos;s me!
@@ -783,12 +842,21 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
       {/* Layer 5: Selected-object Card (.card) */}
       <div
         ref={cardRef}
+        onPointerEnter={(e) => {
+          if (e.pointerType !== 'mouse') return;
+          hoveredRef.current = true;
+          syncAutoplayState();
+        }}
+        onPointerLeave={() => {
+          hoveredRef.current = false;
+          syncAutoplayState();
+        }}
         style={{
           outline: '1.5px solid var(--accent)',
           outlineOffset: '7px',
           transition: 'outline-color 0.6s ease',
         }}
-        className="hero-ui-enter card absolute left-4 right-4 bottom-[28px] z-[40] bg-white px-[22px] pt-[20px] pb-[18px] shadow-[0_14px_34px_rgba(0,0,0,0.08)] md:left-[4vw] md:right-auto md:bottom-[8vh] md:w-[min(330px,31vw)]"
+        className="hero-ui-enter card absolute left-4 right-4 bottom-[28px] z-[40] bg-white px-[22px] pt-[20px] pb-[18px] shadow-[0_14px_34px_rgba(0,0,0,0.08)] md:left-[4vw] md:right-auto md:bottom-[8vh] md:w-[clamp(316px,31vw,330px)]"
       >
         <span className="sel-handle -top-[12px] -left-[12px]" aria-hidden="true" />
         <span className="sel-handle -top-[12px] left-1/2 -translate-x-1/2" aria-hidden="true" />
@@ -836,7 +904,15 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
             <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
           </button>
 
-          <div className="relative ml-1 h-[4px] flex-1 overflow-hidden bg-[#111111]/14">
+          <a
+            href="#projects"
+            style={{ boxShadow: '3px 3px 0 var(--accent)' }}
+            className="btn-press inline-flex h-[44px] flex-1 items-center justify-center bg-[#111111] px-3 font-wide text-[11px] font-extrabold text-white uppercase whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] md:hidden"
+          >
+            See my work ↓
+          </a>
+
+          <div className="absolute inset-x-0 bottom-0 h-[4px] overflow-hidden bg-[#111111]/14 md:relative md:inset-auto md:ml-1 md:flex-1">
             <div
               ref={progressFillRef}
               style={{
@@ -854,7 +930,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
           <a
             href="#projects"
             style={{ boxShadow: '3px 3px 0 var(--accent)' }}
-            className="btn-press inline-flex h-[38px] items-center justify-center bg-[#111111] px-3.5 font-wide text-[9.5px] font-extrabold tracking-wide text-white uppercase whitespace-nowrap shrink-0 transition-transform duration-150 hover:translate-x-[1px] hover:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+            className="btn-press inline-flex h-[42px] items-center justify-center bg-[#111111] px-3 font-wide text-[10.5px] font-extrabold tracking-wide text-white uppercase whitespace-nowrap shrink-0 transition-transform duration-150 hover:translate-x-[1px] hover:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
           >
             See my work ↓
           </a>
@@ -862,7 +938,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
           <a
             href="#services"
             style={{ boxShadow: '3px 3px 0 var(--accent)' }}
-            className="btn-press inline-flex h-[38px] items-center justify-center border-2 border-[#111111] bg-white px-3.5 font-wide text-[9.5px] font-extrabold tracking-wide text-[#111111] uppercase whitespace-nowrap shrink-0 transition-transform duration-150 hover:translate-x-[1px] hover:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+            className="btn-press inline-flex h-[42px] items-center justify-center border-2 border-[#111111] bg-white px-3 font-wide text-[10.5px] font-extrabold tracking-wide text-[#111111] uppercase whitespace-nowrap shrink-0 transition-transform duration-150 hover:translate-x-[1px] hover:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
           >
             Work with me
           </a>
@@ -910,14 +986,4 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
       </div>
     </section>
   );
-}
-
-/** Compose blur + sticker drop-shadow chain when a back character is blurred */
-function getOutlineShadow(isFront: boolean): string {
-  const base =
-    'drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)';
-  if (isFront) {
-    return `${base} drop-shadow(5px 0 0 #111) drop-shadow(-5px 0 0 #111) drop-shadow(0 5px 0 #111) drop-shadow(0 -5px 0 #111) drop-shadow(0 16px 28px rgba(0,0,0,0.22))`;
-  }
-  return `${base} drop-shadow(0 12px 22px rgba(0,0,0,0.16))`;
 }
