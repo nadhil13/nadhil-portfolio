@@ -35,7 +35,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
       aria-modal="true"
       aria-labelledby="project-modal-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm md:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 md:p-6"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -53,7 +53,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             backgroundColor: isLightText ? 'rgba(255,255,255,0.16)' : 'rgba(17,17,17,0.1)',
             color: project.text_color,
           }}
-          className="absolute top-4 right-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+          className="absolute top-4 right-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
         >
           <X className="h-5 w-5" />
         </button>

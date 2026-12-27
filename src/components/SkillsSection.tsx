@@ -212,6 +212,10 @@ export function SkillsSection() {
                                       src={logo}
                                       alt=""
                                       aria-hidden="true"
+                                      loading="lazy"
+                                      decoding="async"
+                                      width={25}
+                                      height={25}
                                       className="h-[54%] w-[54%] object-contain brightness-0 invert"
                                     />
                                   ) : (

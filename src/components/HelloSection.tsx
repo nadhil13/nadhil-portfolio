@@ -71,12 +71,18 @@ export function HelloSection() {
       setSigCompact(text.scrollWidth > available && available > 0);
     };
     checkFit();
+    let lastW = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === lastW) return;
+      lastW = window.innerWidth;
+      checkFit();
+    };
     const ro = new ResizeObserver(checkFit);
     if (sigContainerRef.current) ro.observe(sigContainerRef.current);
-    window.addEventListener('resize', checkFit);
+    window.addEventListener('resize', onResize, { passive: true });
     return () => {
       ro.disconnect();
-      window.removeEventListener('resize', checkFit);
+      window.removeEventListener('resize', onResize);
     };
   }, []);
 
@@ -192,6 +198,8 @@ export function HelloSection() {
             <img
               src={profile.photo}
               alt={profile.full_name}
+              loading="lazy"
+              decoding="async"
               className="portrait-sticker portrait-float-anim block h-auto w-full select-none"
             />
             {/* Synced elliptical floor shadow */}
@@ -319,6 +327,10 @@ export function HelloSection() {
                       <img
                         src={logo}
                         alt={tool}
+                        loading="lazy"
+                        decoding="async"
+                        width={24}
+                        height={24}
                         className="h-[52%] w-[52%] object-contain brightness-0 invert"
                       />
                     ) : (

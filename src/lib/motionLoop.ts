@@ -19,13 +19,18 @@ export interface MotionFrame {
   hoverDevice: boolean;
 }
 
-type MotionTask = (frame: MotionFrame) => void;
+/**
+ * A task runs on demand (scroll, resize width change, or explicit requestMotionTick).
+ * Return `true` only if the task still needs another frame to finish settling.
+ */
+type MotionTask = (frame: MotionFrame) => boolean | void;
 
 const tasks = new Set<MotionTask>();
 let initialized = false;
 let rafId: number | null = null;
 let lastFrameTime = 0;
 let lastScrollY = 0;
+let lastResizeWidth = 0;
 let scrollVelocity = 0;
 let pointerX = 0;
 let pointerY = 0;
@@ -83,33 +88,14 @@ function stopLoop() {
   }
 }
 
-function loop(now: number) {
-  if (document.hidden || reducedMotion) {
-    rafId = null;
-    return;
-  }
-
-  const dt = lastFrameTime > 0 ? Math.min(64, now - lastFrameTime) : 16.67;
-  lastFrameTime = now;
-
+function buildFrame(now: number, dt: number): MotionFrame {
   const currentScrollY = window.scrollY;
-  const instantVel = currentScrollY - lastScrollY;
-  lastScrollY = currentScrollY;
-
-  // Blend scroll velocity smoothly and decay toward zero when scrolling stops
-  scrollVelocity = scrollVelocity * 0.78 + instantVel * 0.45;
-  if (Math.abs(scrollVelocity) < 0.05) {
-    scrollVelocity = 0;
-  }
-
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const nx = vw > 0 && hasPointer ? (pointerX / vw) * 2 - 1 : 0;
   const ny = vh > 0 && hasPointer ? (pointerY / vh) * 2 - 1 : 0;
 
-  updateProgressBar(currentScrollY);
-
-  const frame: MotionFrame = {
+  return {
     now,
     dt,
     scrollY: currentScrollY,
@@ -127,19 +113,49 @@ function loop(now: number) {
     mobile: vw <= 760,
     hoverDevice: isHoverDevice(),
   };
+}
 
-  tasks.forEach((fn) => fn(frame));
+/**
+ * Demand-driven rAF tick: runs once per trigger and only reschedules if
+ * scroll velocity is still decaying or a task explicitly returns `true`.
+ */
+function loop(now: number) {
+  rafId = null;
+  if (document.hidden) {
+    return;
+  }
 
-  if (tasks.size > 0) {
+  const dt = lastFrameTime > 0 ? Math.min(64, now - lastFrameTime) : 16.67;
+  lastFrameTime = now;
+
+  const currentScrollY = window.scrollY;
+  const instantVel = currentScrollY - lastScrollY;
+  lastScrollY = currentScrollY;
+
+  scrollVelocity = scrollVelocity * 0.78 + instantVel * 0.45;
+  if (Math.abs(scrollVelocity) < 0.05) {
+    scrollVelocity = 0;
+  }
+
+  updateProgressBar(currentScrollY);
+
+  const frame = buildFrame(now, dt);
+  let keepRunning = Math.abs(scrollVelocity) > 0 && !reducedMotion;
+
+  tasks.forEach((fn) => {
+    if (fn(frame) === true) {
+      keepRunning = true;
+    }
+  });
+
+  if (keepRunning && !document.hidden) {
     rafId = requestAnimationFrame(loop);
-  } else {
-    rafId = null;
   }
 }
 
-function startLoopIfNeeded() {
+export function requestMotionTick() {
   if (typeof window === 'undefined') return;
-  if (document.hidden || reducedMotion || rafId !== null) return;
+  if (document.hidden || rafId !== null) return;
   lastFrameTime = performance.now();
   rafId = requestAnimationFrame(loop);
 }
@@ -149,7 +165,7 @@ export function initMotionRoot(): () => void {
   if (initialized) {
     progressBarEl = document.getElementById('scroll-progress-bar');
     updateProgressBar(window.scrollY);
-    startLoopIfNeeded();
+    requestMotionTick();
     return () => {};
   }
 
@@ -158,6 +174,7 @@ export function initMotionRoot(): () => void {
   reducedMotion = reducedMq.matches;
   isTouch = window.matchMedia('(pointer: coarse)').matches;
   lastScrollY = window.scrollY;
+  lastResizeWidth = window.innerWidth;
   progressBarEl = document.getElementById('scroll-progress-bar');
   syncMotionReadyClass();
   updateProgressBar(window.scrollY);
@@ -165,33 +182,11 @@ export function initMotionRoot(): () => void {
   const onReducedChange = (e: MediaQueryListEvent) => {
     reducedMotion = e.matches;
     syncMotionReadyClass();
-    if (reducedMotion) {
-      stopLoop();
-      updateProgressBar(window.scrollY);
-      // Notify tasks once so they can reset to resting state
-      const frame: MotionFrame = {
-        now: performance.now(),
-        dt: 16.67,
-        scrollY: window.scrollY,
-        scrollVelocity: 0,
-        pointerX,
-        pointerY,
-        nx: 0,
-        ny: 0,
-        hasPointer: false,
-        isTouch,
-        lastPointerTime,
-        viewportW: window.innerWidth,
-        viewportH: window.innerHeight,
-        reduced: true,
-        mobile: isMobileViewport(),
-        hoverDevice: isHoverDevice(),
-      };
-      tasks.forEach((fn) => fn(frame));
-    } else {
-      lastScrollY = window.scrollY;
-      startLoopIfNeeded();
-    }
+    stopLoop();
+    scrollVelocity = 0;
+    updateProgressBar(window.scrollY);
+    const frame = buildFrame(performance.now(), 16.67);
+    tasks.forEach((fn) => fn(frame));
   };
 
   const onVisibilityChange = () => {
@@ -200,15 +195,12 @@ export function initMotionRoot(): () => void {
     } else {
       lastScrollY = window.scrollY;
       scrollVelocity = 0;
-      startLoopIfNeeded();
+      requestMotionTick();
     }
   };
 
   const onScroll = () => {
-    updateProgressBar(window.scrollY);
-    if (!reducedMotion) {
-      startLoopIfNeeded();
-    }
+    requestMotionTick();
   };
 
   const onPointerMove = (e: PointerEvent) => {
@@ -230,7 +222,10 @@ export function initMotionRoot(): () => void {
   };
 
   const onResize = () => {
+    if (window.innerWidth === lastResizeWidth) return;
+    lastResizeWidth = window.innerWidth;
     updateProgressBar(window.scrollY);
+    requestMotionTick();
   };
 
   reducedMq.addEventListener('change', onReducedChange);
@@ -240,10 +235,9 @@ export function initMotionRoot(): () => void {
   window.addEventListener('pointerdown', onPointerDown, { passive: true });
   window.addEventListener('resize', onResize, { passive: true });
 
-  startLoopIfNeeded();
+  requestMotionTick();
 
   return () => {
-    // Root cleanup only used in tests / HMR unmount
     stopLoop();
     reducedMq?.removeEventListener('change', onReducedChange);
     document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -256,14 +250,15 @@ export function initMotionRoot(): () => void {
 }
 
 /**
- * Subscribe a per-frame callback to the single shared rAF loop.
+ * Subscribe a demand-driven callback to the shared rAF coordinator.
+ * Runs on registration, scroll, resize (width change), or explicit requestMotionTick().
  */
 export function registerMotionTask(fn: MotionTask): () => void {
   if (!initialized && typeof window !== 'undefined') {
     initMotionRoot();
   }
   tasks.add(fn);
-  startLoopIfNeeded();
+  requestMotionTick();
 
   return () => {
     tasks.delete(fn);

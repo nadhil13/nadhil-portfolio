@@ -24,7 +24,7 @@ export function Navbar() {
     <header
       className={`hero-ui-enter fixed top-0 left-0 right-0 z-50 transition-colors duration-200 ${
         scrolled
-          ? 'border-b border-[#111111]/10 bg-[#F1F0EC]/92 backdrop-blur-md'
+          ? 'border-b border-[#111111]/10 bg-[#F1F0EC]/96'
           : 'bg-transparent'
       }`}
     >
@@ -60,7 +60,7 @@ export function Navbar() {
           <a
             href={`mailto:${profile.email}`}
             style={{ boxShadow: '4px 4px 0 var(--accent)' }}
-            className="btn-press inline-flex h-[42px] items-center justify-center bg-[#111111] px-4 font-wide text-[11px] font-extrabold tracking-wider text-white uppercase whitespace-nowrap shrink-0 transition-all duration-150 hover:translate-x-[2px] hover:translate-y-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] md:px-5 md:text-[11.5px]"
+            className="btn-press inline-flex h-[44px] items-center justify-center bg-[#111111] px-4 font-wide text-[11px] font-extrabold tracking-wider text-white uppercase whitespace-nowrap shrink-0 transition-transform duration-150 hover:translate-x-[2px] hover:translate-y-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] md:px-5 md:text-[11.5px]"
           >
             Say hello
           </a>

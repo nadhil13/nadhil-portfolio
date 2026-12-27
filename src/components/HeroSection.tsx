@@ -3,7 +3,12 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { heroRoles } from '../lib/portfolioData';
 import { TORN_BOTTOM_CLIP, TORN_ROUND_CLIP } from '../lib/tornEdges';
 import { computeHeroMagnet, computeHeroScrollOut, lerp } from '../lib/motion';
-import { isReducedMotion, registerMotionTask, type MotionFrame } from '../lib/motionLoop';
+import {
+  isReducedMotion,
+  registerMotionTask,
+  requestMotionTick,
+  type MotionFrame,
+} from '../lib/motionLoop';
 
 interface HeroSectionProps {
   activeRoleIndex: number;
@@ -37,10 +42,10 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
   const meridianRefs = useRef<(SVGEllipseElement | null)[]>([]);
   const charRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const charImgRefs = useRef<(HTMLImageElement | null)[]>([]);
-  const natAspectsRef = useRef<number[]>(heroRoles.map(() => 0.72)); // natH/natW fallback
+  const natAspectsRef = useRef<number[]>(heroRoles.map(() => 0.72));
   const lastVisualKeyRef = useRef<string[]>(heroRoles.map(() => ''));
+  const lastMeridianPosRef = useRef<number>(Number.NaN);
 
-  // Animation refs (mutated inside shared rAF for silky 60fps without React re-render overhead)
   const posRef = useRef<number>(activeRoleIndex);
   const animRef = useRef<{
     startPos: number;
@@ -56,26 +61,87 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
   }>({ active: false, startTime: 0, cover: 1 });
 
   const magnetRef = useRef({ nx: 0, ny: 0 });
-  const autoplayElapsedRef = useRef<number>(0);
-  const lastTickRef = useRef<number>(performance.now());
   const inViewRef = useRef<boolean>(true);
+  const hoveredRef = useRef<boolean>(false);
+  const focusedRef = useRef<boolean>(false);
   const activeIndexRef = useRef<number>(activeRoleIndex);
   const reducedMotionRef = useRef<boolean>(false);
   const cardBottomOffsetRef = useRef<number>(0);
+  const progressAnimRef = useRef<Animation | null>(null);
+  const goToSlideRef = useRef<(targetIdx: number, restartAutoplay?: boolean) => void>(() => {});
+  const willChangeActiveRef = useRef<boolean>(false);
 
-  // Touch swipe tracking
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const [burstColor, setBurstColor] = useState(heroRoles[activeRoleIndex]?.color ?? '#E8392B');
 
   const activeRole = heroRoles[activeRoleIndex] ?? heroRoles[0];
 
-  // Keep latest index in ref
   useEffect(() => {
     activeIndexRef.current = activeRoleIndex;
   }, [activeRoleIndex]);
 
-  // Measure card top relative to hero bottom for mobile char bottom & desktop handwritten note
+  const setCharWillChange = useCallback((active: boolean) => {
+    if (willChangeActiveRef.current === active) return;
+    willChangeActiveRef.current = active;
+    for (let i = 0; i < N; i++) {
+      const btn = charRefs.current[i];
+      if (btn) {
+        btn.style.willChange = active ? 'transform, opacity' : '';
+      }
+    }
+  }, [N]);
+
+  const syncAutoplayState = useCallback(() => {
+    const anim = progressAnimRef.current;
+    if (!anim) return;
+    const shouldPause =
+      reducedMotionRef.current ||
+      !inViewRef.current ||
+      document.hidden ||
+      hoveredRef.current ||
+      focusedRef.current;
+    if (shouldPause) {
+      anim.pause();
+    } else {
+      anim.play();
+    }
+  }, []);
+
+  const restartAutoplayAnim = useCallback(() => {
+    const fill = progressFillRef.current;
+    if (progressAnimRef.current) {
+      progressAnimRef.current.onfinish = null;
+      progressAnimRef.current.cancel();
+      progressAnimRef.current = null;
+    }
+    if (!fill) return;
+    if (reducedMotionRef.current || typeof fill.animate !== 'function') {
+      fill.style.transform = 'scaleX(0)';
+      return;
+    }
+
+    const anim = fill.animate(
+      [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+      { duration: AUTOPLAY_MS, fill: 'forwards', easing: 'linear' }
+    );
+    progressAnimRef.current = anim;
+    anim.onfinish = () => {
+      if (progressAnimRef.current !== anim) return;
+      if (
+        reducedMotionRef.current ||
+        !inViewRef.current ||
+        document.hidden ||
+        hoveredRef.current ||
+        focusedRef.current
+      ) {
+        return;
+      }
+      goToSlideRef.current(activeIndexRef.current + 1, true);
+    };
+    syncAutoplayState();
+  }, [syncAutoplayState]);
+
   const syncMeasurements = useCallback(() => {
     const heroEl = heroRef.current;
     const cardEl = cardRef.current;
@@ -86,16 +152,25 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
     const cardRect = cardEl.getBoundingClientRect();
     const distFromHeroBottom = heroRect.bottom - cardRect.top;
 
-    // On mobile, characters sit just behind the card top edge (4px overlap so cut is never visible)
     cardBottomOffsetRef.current = Math.max(0, distFromHeroBottom - 4);
-
-    // On desktop, handwritten .note bottom edge is always 30px above .card top edge (with extra clearance for -4deg rotation)
     if (noteEl) {
       noteEl.style.bottom = `${Math.round(distFromHeroBottom + 42)}px`;
     }
   }, []);
 
-  // Trigger colour burst expanding outward from globe center
+  const drawMeridians = useCallback((pos: number) => {
+    if (lastMeridianPosRef.current === pos) return;
+    lastMeridianPosRef.current = pos;
+    const rot = pos * (Math.PI / 2);
+    for (let k = 0; k < 6; k++) {
+      const ellipse = meridianRefs.current[k];
+      if (ellipse) {
+        const rx = Math.abs(Math.cos((k * Math.PI) / 6 + rot)) * 96;
+        ellipse.setAttribute('rx', rx.toFixed(2));
+      }
+    }
+  }, []);
+
   const triggerBurst = useCallback((newColor: string) => {
     setBurstColor(newColor);
     const burstEl = burstRef.current;
@@ -128,59 +203,8 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
     };
   }, []);
 
-  // Core navigation function moving carousel along shortest circular path
-  const goToSlide = useCallback(
-    (targetIdx: number, restartAutoplay = true) => {
-      const normalized = mod(targetIdx, N);
-      const currentPos = posRef.current;
-      const currentMod = mod(currentPos, N);
-      let delta = normalized - currentMod;
-      if (delta > N / 2) delta -= N;
-      if (delta < -N / 2) delta += N;
-
-      const targetPos = currentPos + delta;
-
-      if (normalized !== activeIndexRef.current) {
-        onSelectRole(normalized);
-      }
-
-      triggerBurst(heroRoles[normalized].color);
-
-      if (reducedMotionRef.current) {
-        posRef.current = targetPos;
-        animRef.current.active = false;
-      } else {
-        animRef.current = {
-          startPos: currentPos,
-          targetPos,
-          startTime: performance.now(),
-          active: true,
-        };
-      }
-
-      if (restartAutoplay) {
-        autoplayElapsedRef.current = 0;
-        lastTickRef.current = performance.now();
-      }
-    },
-    [N, onSelectRole, triggerBurst]
-  );
-
-  // Sync external role selection if changed externally
-  const prevPropIndexRef = useRef<number>(activeRoleIndex);
-  useEffect(() => {
-    if (prevPropIndexRef.current !== activeRoleIndex) {
-      prevPropIndexRef.current = activeRoleIndex;
-      const currentMod = Math.round(mod(posRef.current, N));
-      if (currentMod !== activeRoleIndex) {
-        goToSlide(activeRoleIndex, true);
-      }
-    }
-  }, [activeRoleIndex, N, goToSlide]);
-
-  // Apply carousel layout + magnet + scroll-out directly to DOM nodes (zero React re-renders per frame)
   const applyLayout = useCallback(
-    (pos: number, now: number, frame?: MotionFrame) => {
+    (pos: number, frame?: MotionFrame): boolean => {
       const vw = frame ? frame.viewportW : window.innerWidth;
       const vh = frame ? frame.viewportH : window.innerHeight;
       const mobile = vw <= 760;
@@ -189,17 +213,24 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
       const baseH = vh * (mobile ? 0.5 : 0.8);
 
       // Smooth pointer magnet (hover desktop devices only)
-      const useMagnet = !reduced && !mobile && (frame?.hoverDevice ?? false) && (frame?.hasPointer ?? false);
+      const useMagnet =
+        !reduced && !mobile && (frame?.hoverDevice ?? false) && (frame?.hasPointer ?? false);
       const targetNx = useMagnet ? frame!.nx : 0;
       const targetNy = useMagnet ? frame!.ny : 0;
       magnetRef.current.nx = lerp(magnetRef.current.nx, targetNx, 0.08);
       magnetRef.current.ny = lerp(magnetRef.current.ny, targetNy, 0.08);
-      if (Math.abs(magnetRef.current.nx) < 0.001) magnetRef.current.nx = 0;
-      if (Math.abs(magnetRef.current.ny) < 0.001) magnetRef.current.ny = 0;
+      if (Math.abs(magnetRef.current.nx - targetNx) < 0.001) {
+        magnetRef.current.nx = targetNx;
+      }
+      if (Math.abs(magnetRef.current.ny - targetNy) < 0.001) {
+        magnetRef.current.ny = targetNy;
+      }
+      const magnetSettling =
+        Math.abs(magnetRef.current.nx - targetNx) > 0.001 ||
+        Math.abs(magnetRef.current.ny - targetNy) > 0.001;
 
       const mag = computeHeroMagnet(magnetRef.current.nx, magnetRef.current.ny);
 
-      // Apply subtle opposite magnet to globe (after globe load animation settles or via CSS translate)
       const patchEl = patchRef.current;
       if (patchEl) {
         if (!reduced && !mobile && (mag.globeX !== 0 || mag.globeY !== 0)) {
@@ -209,7 +240,6 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
         }
       }
 
-      // Item 3: Scroll out of hero parallax (desktop >760px only)
       const heroEl = heroRef.current;
       const nameGroupEl = nameGroupRef.current;
       const orbitEl = orbitRef.current;
@@ -225,17 +255,10 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
         }
       }
 
-      // 1. Update globe meridians
-      const rot = (reduced ? 0 : now * 0.00015) + pos * (Math.PI / 2);
-      for (let k = 0; k < 6; k++) {
-        const ellipse = meridianRefs.current[k];
-        if (ellipse) {
-          const rx = Math.abs(Math.cos((k * Math.PI) / 6 + rot)) * 96;
-          ellipse.setAttribute('rx', rx.toFixed(2));
-        }
-      }
+      // Redraw globe meridians only when role angle changes
+      drawMeridians(pos);
 
-      // 2. Update 4 character cutouts along elliptical orbit + magnet offset on top
+      // Update 4 character cutouts along elliptical orbit + magnet offset on top
       const mobileBottom = `${Math.round(cardBottomOffsetRef.current)}px`;
       for (let i = 0; i < N; i++) {
         const btn = charRefs.current[i];
@@ -254,7 +277,10 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
         const depth = (Math.cos(th) + 1) / 2;
         const scale = 0.2 + Math.pow(depth, 2.5) * 0.8;
         const y = -(1 - depth) * vh * (mobile ? 0.05 : 0.1);
-        const blur = Math.min(1, (1 - depth) * 2) * 1.2 + Math.max(0, 0.5 - depth) * 3;
+        // No blur on photos at <= 760px for smooth mobile rendering
+        const blur = mobile
+          ? 0
+          : Math.min(1, (1 - depth) * 2) * 1.2 + Math.max(0, 0.5 - depth) * 3;
         const roundedBlur = blur > 0.15 ? Math.round(blur * 4) / 4 : 0;
         const zIndex = Math.round(depth * 100);
         const opacity = 0.75 + Math.min(1, depth * 2) * 0.25;
@@ -281,30 +307,115 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
             roundedBlur > 0 ? `blur(${roundedBlur.toFixed(2)}px) ${getOutlineShadow(isFront)}` : '';
         }
       }
+
+      return magnetSettling;
     },
-    [N]
+    [N, drawMeridians]
   );
 
-  // Register hero tick on the shared rAF loop (globe spin, carousel easing, magnet, scroll-out, colour burst, autoplay progress)
+  const goToSlide = useCallback(
+    (targetIdx: number, restartAutoplay = true) => {
+      const normalized = mod(targetIdx, N);
+      const currentPos = posRef.current;
+      const currentMod = mod(currentPos, N);
+      let delta = normalized - currentMod;
+      if (delta > N / 2) delta -= N;
+      if (delta < -N / 2) delta += N;
+
+      const targetPos = currentPos + delta;
+
+      if (normalized !== activeIndexRef.current) {
+        onSelectRole(normalized);
+      }
+
+      triggerBurst(heroRoles[normalized].color);
+
+      if (reducedMotionRef.current) {
+        posRef.current = targetPos;
+        animRef.current.active = false;
+        setCharWillChange(false);
+        applyLayout(posRef.current);
+      } else {
+        animRef.current = {
+          startPos: currentPos,
+          targetPos,
+          startTime: performance.now(),
+          active: true,
+        };
+        setCharWillChange(true);
+      }
+
+      if (restartAutoplay) {
+        restartAutoplayAnim();
+      }
+
+      requestMotionTick();
+    },
+    [N, applyLayout, onSelectRole, restartAutoplayAnim, setCharWillChange, triggerBurst]
+  );
+
+  goToSlideRef.current = goToSlide;
+
+  const prevPropIndexRef = useRef<number>(activeRoleIndex);
+  useEffect(() => {
+    if (prevPropIndexRef.current !== activeRoleIndex) {
+      prevPropIndexRef.current = activeRoleIndex;
+      const currentMod = Math.round(mod(posRef.current, N));
+      if (currentMod !== activeRoleIndex) {
+        goToSlide(activeRoleIndex, true);
+      }
+    }
+  }, [activeRoleIndex, N, goToSlide]);
+
   useEffect(() => {
     reducedMotionRef.current = isReducedMotion();
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onMqChange = (e: MediaQueryListEvent) => {
       reducedMotionRef.current = e.matches;
-      applyLayout(posRef.current, performance.now());
+      applyLayout(posRef.current);
+      restartAutoplayAnim();
     };
     mq.addEventListener('change', onMqChange);
 
     syncMeasurements();
-    applyLayout(posRef.current, performance.now());
+    applyLayout(posRef.current);
+    restartAutoplayAnim();
+
+    let lastWidth = window.innerWidth;
     const handleResize = () => {
+      if (window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
       syncMeasurements();
-      applyLayout(posRef.current, performance.now());
+      applyLayout(posRef.current);
+      requestMotionTick();
     };
-    const ro = new ResizeObserver(handleResize);
+    const ro = new ResizeObserver(() => {
+      syncMeasurements();
+      applyLayout(posRef.current);
+    });
     if (cardRef.current) ro.observe(cardRef.current);
     if (heroRef.current) ro.observe(heroRef.current);
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', handleResize, { passive: true });
+
+    const onVisibility = () => {
+      syncAutoplayState();
+      if (!document.hidden && inViewRef.current) {
+        requestMotionTick();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    const onPointerMove = () => {
+      if (
+        inViewRef.current &&
+        !document.hidden &&
+        !reducedMotionRef.current &&
+        window.innerWidth > 760
+      ) {
+        requestMotionTick();
+      }
+    };
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
 
     const heroEl = heroRef.current;
     const io =
@@ -315,9 +426,9 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
               const wasVisible = inViewRef.current;
               inViewRef.current = visible;
               heroEl.dataset.heroPaused = visible ? 'false' : 'true';
+              syncAutoplayState();
               if (visible && !wasVisible) {
-                lastTickRef.current = performance.now();
-                applyLayout(posRef.current, lastTickRef.current);
+                requestMotionTick();
               }
             },
             { threshold: 0.01, rootMargin: '80px 0px' }
@@ -325,14 +436,11 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
         : null;
     if (io && heroEl) io.observe(heroEl);
 
-    lastTickRef.current = performance.now();
-
+    // Demand-driven task: returns true only while burst, carousel transition, or pointer magnet is settling
     const unregister = registerMotionTask((frame) => {
       const { now } = frame;
-      const dt = Math.min(100, Math.max(0, now - lastTickRef.current));
-      lastTickRef.current = now;
+      let keepRunning = false;
 
-      // Always finish or clear burst cleanly even if scrolled away
       const bAnim = burstAnimRef.current;
       const burstEl = burstRef.current;
       if (bAnim.active && burstEl) {
@@ -347,12 +455,15 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
           bAnim.active = false;
           burstEl.style.opacity = '0';
           burstEl.style.transform = 'translateX(-50%) scale(1)';
+        } else {
+          keepRunning = true;
         }
       }
 
-      if (!inViewRef.current || document.hidden) return;
+      if (!inViewRef.current || document.hidden) {
+        return keepRunning;
+      }
 
-      // Carousel transition
       const anim = animRef.current;
       if (anim.active) {
         const elapsed = now - anim.startTime;
@@ -362,35 +473,36 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
         if (t >= 1) {
           posRef.current = anim.targetPos;
           anim.active = false;
+          setCharWillChange(false);
+        } else {
+          keepRunning = true;
         }
       }
 
-      // Autoplay progress bar (pauses cleanly when off-screen or tab hidden)
-      if (!frame.reduced) {
-        autoplayElapsedRef.current += dt;
-        const progress = Math.min(1, autoplayElapsedRef.current / AUTOPLAY_MS);
-        if (progressFillRef.current) {
-          progressFillRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
-        }
-        if (autoplayElapsedRef.current >= AUTOPLAY_MS) {
-          autoplayElapsedRef.current = 0;
-          goToSlide(activeIndexRef.current + 1, false);
-        }
+      const magnetSettling = applyLayout(posRef.current, frame);
+      if (magnetSettling) {
+        keepRunning = true;
       }
 
-      applyLayout(posRef.current, now, frame);
+      return keepRunning;
     });
 
     return () => {
       unregister();
+      if (progressAnimRef.current) {
+        progressAnimRef.current.onfinish = null;
+        progressAnimRef.current.cancel();
+        progressAnimRef.current = null;
+      }
       io?.disconnect();
       ro.disconnect();
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('visibilitychange', onVisibility);
       mq.removeEventListener('change', onMqChange);
     };
-  }, [applyLayout, goToSlide, syncMeasurements]);
+  }, [applyLayout, restartAutoplayAnim, setCharWillChange, syncAutoplayState, syncMeasurements]);
 
-  // Arrow key navigation
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -414,7 +526,6 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [goToSlide]);
 
-  // Touch swipe handlers
   const handleTouchStart = (e: React.TouchEvent) => {
     const touch = e.touches[0];
     if (!touch) return;
@@ -442,8 +553,26 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
       data-torn="bottom"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
+      onPointerEnter={() => {
+        hoveredRef.current = true;
+        syncAutoplayState();
+      }}
+      onPointerLeave={() => {
+        hoveredRef.current = false;
+        syncAutoplayState();
+      }}
+      onFocus={() => {
+        focusedRef.current = true;
+        syncAutoplayState();
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          focusedRef.current = false;
+          syncAutoplayState();
+        }
+      }}
       style={{ clipPath: TORN_BOTTOM_CLIP }}
-      className="hero hero-surface paper-grid relative h-[100svh] min-h-[620px] w-full overflow-hidden bg-[#F1F0EC]"
+      className="hero hero-surface paper-grid touch-pan-y relative h-[100vh] h-[100svh] min-h-[620px] w-full overflow-hidden bg-[#F1F0EC]"
     >
       {/* Colour burst expanding from globe center on slide transition */}
       <div
@@ -474,7 +603,6 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
           aria-hidden="true"
           fill="none"
         >
-          {/* Equator */}
           <line
             x1="-96"
             y1="0"
@@ -485,7 +613,6 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
             strokeDasharray="6 6"
             vectorEffect="non-scaling-stroke"
           />
-          {/* Latitude lines */}
           <line
             x1="-81"
             y1="-48"
@@ -522,7 +649,6 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
             strokeWidth="1.6"
             vectorEffect="non-scaling-stroke"
           />
-          {/* 6 Rotating Meridians */}
           {MERIDIAN_INDICES.map((k) => (
             <ellipse
               key={k}
@@ -541,7 +667,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
         </svg>
       </div>
 
-      {/* Layer 2: Topline, Giant NADHIL wordmark, and stars (scroll-out parallax wrapper) */}
+      {/* Layer 2: Topline, Giant NADHIL wordmark, and stars */}
       <div
         ref={nameGroupRef}
         className="pointer-events-none absolute inset-0 z-[18]"
@@ -580,7 +706,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
         </div>
       </div>
 
-      {/* Layer 3: Orbiting 4 Character Cutouts (scroll-out parallax wrapper) */}
+      {/* Layer 3: Orbiting 4 Character Cutouts */}
       <div ref={orbitRef} className="orbit pointer-events-none absolute inset-0 z-[22]">
         {heroRoles.map((role, i) => (
           <button
@@ -592,7 +718,6 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
             aria-label={`Show ${role.title}`}
             onClick={() => goToSlide(i)}
             className="char pointer-events-auto absolute left-1/2 bottom-[-2vh] origin-bottom cursor-pointer border-0 bg-transparent p-0 outline-none focus-visible:outline-2 focus-visible:outline-[#111111]"
-            style={{ willChange: 'transform, opacity' }}
           >
             <span className={`block h-full w-auto${i === 0 ? ' hero-photo-enter' : ''}`}>
               <img
@@ -601,6 +726,9 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
                 }}
                 src={role.cutout}
                 alt={`Nadhil — ${role.title}`}
+                loading="eager"
+                decoding={i === 0 ? 'sync' : 'async'}
+                fetchPriority={i === 0 ? 'high' : 'auto'}
                 draggable={false}
                 onLoad={(e) => {
                   const img = e.currentTarget;
@@ -608,6 +736,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
                     natAspectsRef.current[i] = img.naturalHeight / img.naturalWidth;
                   }
                   syncMeasurements();
+                  applyLayout(posRef.current);
                 }}
                 className="block h-full w-auto max-w-none select-none pointer-events-none char-sticker"
               />
@@ -616,7 +745,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
         ))}
       </div>
 
-      {/* Layer 4: Handwritten note (desktop only, bottom always 30px above card) */}
+      {/* Layer 4: Handwritten note (desktop only) */}
       <div
         ref={noteRef}
         style={{ animationDelay: '840ms' }}
@@ -661,7 +790,6 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
         }}
         className="hero-ui-enter card absolute left-4 right-4 bottom-[28px] z-[40] bg-white px-[22px] pt-[20px] pb-[18px] shadow-[0_14px_34px_rgba(0,0,0,0.08)] md:left-[4vw] md:right-auto md:bottom-[8vh] md:w-[min(330px,31vw)]"
       >
-        {/* 8 Figma-style corner & midpoint square selection handles positioned on outline (offset 7px + border center) */}
         <span className="sel-handle -top-[12px] -left-[12px]" aria-hidden="true" />
         <span className="sel-handle -top-[12px] left-1/2 -translate-x-1/2" aria-hidden="true" />
         <span className="sel-handle -top-[12px] -right-[12px]" aria-hidden="true" />
@@ -671,7 +799,6 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
         <span className="sel-handle -bottom-[12px] -left-[12px]" aria-hidden="true" />
         <span className="sel-handle top-1/2 -left-[12px] -translate-y-1/2" aria-hidden="true" />
 
-        {/* Cross-fading slide copy */}
         <div key={activeRoleIndex} className="card-text-swap">
           <div className="flex items-center justify-between gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#111111]/70 uppercase">
             <span>{activeRole.meta}</span>
@@ -687,14 +814,14 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
           <p className="mt-2.5 text-[13px] leading-[1.48] text-[#52514C]">{activeRole.desc}</p>
         </div>
 
-        {/* Arrow controls + 4px autoplay progress bar */}
+        {/* Arrow controls + 4px Web Animations API autoplay progress bar */}
         <div className="mt-5 flex items-center gap-3">
           <button
             type="button"
             onClick={() => goToSlide(activeIndexRef.current - 1)}
             aria-label="Previous role"
             style={{ boxShadow: '3px 3px 0 #111111', ['--btn-shadow' as string]: '#111111' }}
-            className="btn-press inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center border-2 border-[#111111] bg-white text-[#111111] transition-transform duration-100 hover:bg-[#F1F0EC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+            className="btn-press inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center border-2 border-[#111111] bg-white text-[#111111] transition-transform duration-100 hover:bg-[#F1F0EC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={2.2} />
           </button>
@@ -704,7 +831,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
             onClick={() => goToSlide(activeIndexRef.current + 1)}
             aria-label="Next role"
             style={{ boxShadow: '3px 3px 0 #111111', ['--btn-shadow' as string]: '#111111' }}
-            className="btn-press inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center border-2 border-[#111111] bg-white text-[#111111] transition-transform duration-100 hover:bg-[#F1F0EC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+            className="btn-press inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center border-2 border-[#111111] bg-white text-[#111111] transition-transform duration-100 hover:bg-[#F1F0EC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
           >
             <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
           </button>
@@ -723,7 +850,6 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
           </div>
         </div>
 
-        {/* Dashed rule + CTAs (desktop only) */}
         <div className="mt-4 hidden border-t border-dashed border-[#111111]/25 pt-4 md:flex md:items-center md:gap-3">
           <a
             href="#projects"
@@ -761,7 +887,7 @@ export function HeroSection({ activeRoleIndex, onSelectRole }: HeroSectionProps)
               aria-selected={isActive}
               onClick={() => goToSlide(idx)}
               style={{ transform: `rotate(${rot})` }}
-              className={`cursor-pointer px-4 py-2.5 font-wide text-[11px] font-extrabold tracking-[0.02em] uppercase whitespace-nowrap transition-all duration-200 hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] ${
+              className={`cursor-pointer px-4 py-2.5 font-wide text-[11px] font-extrabold tracking-[0.02em] uppercase whitespace-nowrap transition-[transform,background-color,color] duration-200 hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] ${
                 isActive
                   ? 'bg-[#111111] text-white shadow-[0_8px_20px_rgba(0,0,0,0.2)]'
                   : 'bg-white text-[#111111] shadow-[0_6px_16px_rgba(0,0,0,0.09)]'

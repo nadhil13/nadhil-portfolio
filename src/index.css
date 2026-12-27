@@ -420,8 +420,10 @@
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.shot-frame:hover {
-  transform: rotate(0deg) scale(1.015) !important;
+@media (hover: hover) {
+  .shot-frame:hover {
+    transform: rotate(0deg) scale(1.015) !important;
+  }
 }
 
 .tape-strip {
@@ -511,8 +513,7 @@
   border-radius: 20px;
   background-color: #ffffff;
   color: #111111;
-  transition: transform 0.6s var(--ease), filter 0.6s var(--ease), box-shadow 0.4s ease;
-  will-change: transform;
+  transition: transform 0.6s var(--ease);
 }
 
 .fcard-empty-grid {
@@ -575,8 +576,10 @@
   margin-top: 30px;
 }
 
-.crew-item:hover {
-  transform: translateY(-10px) rotate(-6deg);
+@media (hover: hover) {
+  .crew-item:hover {
+    transform: translateY(-10px) rotate(-6deg);
+  }
 }
 
 .crew-body {
@@ -666,8 +669,10 @@
   background-color: var(--accent);
 }
 
-.soft-chip:hover {
-  transform: rotate(0deg) translateY(-2px);
+@media (hover: hover) {
+  .soft-chip:hover {
+    transform: rotate(0deg) translateY(-2px);
+  }
 }
 
 /* Hello responsive 3-col grid */
@@ -734,7 +739,11 @@
   transition: transform 0.35s var(--ease);
 }
 
-.shelf-book-btn:hover .shelf-book-3d,
+@media (hover: hover) {
+  .shelf-book-btn:hover .shelf-book-3d {
+    transform: rotateY(6deg) translateY(-14px);
+  }
+}
 .shelf-book-btn:focus-visible .shelf-book-3d {
   transform: rotateY(6deg) translateY(-14px);
 }
@@ -778,7 +787,10 @@
 .cover-art .cv-wide{font-family:Archivo,sans-serif;font-stretch:125%;font-weight:900}
 .cover-art .cv-hand{font-family:Caveat,cursive;font-weight:700}
 .cover-art .cv-sticker{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
-button:hover .cv-sticker,button:focus-visible .cv-sticker{transform:scale(1.14) rotate(-6deg)}
+@media (hover: hover) {
+  button:hover .cv-sticker { transform: scale(1.14) rotate(-6deg); }
+}
+button:focus-visible .cv-sticker { transform: scale(1.14) rotate(-6deg); }
 @media (prefers-reduced-motion:reduce){.cover-art .cv-sticker{transition:none}button:hover .cv-sticker,button:focus-visible .cv-sticker{transform:none}}
 
 .journey-reader-stage {
@@ -787,6 +799,7 @@ button:hover .cv-sticker,button:focus-visible .cv-sticker{transform:scale(1.14) 
   justify-content: center;
   align-items: center;
   width: 100%;
+  touch-action: pan-y;
 }
 
 .journey-book {
@@ -877,12 +890,14 @@ button:hover .cv-sticker,button:focus-visible .cv-sticker{transform:scale(1.14) 
   box-shadow: 0 10px 24px -8px rgba(17, 17, 17, 0.28);
   border: 0;
   cursor: zoom-in;
-  transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease);
+  transition: transform 0.22s var(--ease);
 }
 
-.snap:hover {
-  box-shadow: 0 16px 32px -10px rgba(17, 17, 17, 0.36);
-  z-index: 10;
+@media (hover: hover) {
+  .snap:hover {
+    box-shadow: 0 16px 32px -10px rgba(17, 17, 17, 0.36);
+    z-index: 10;
+  }
 }
 
 .snap-tape {
@@ -915,12 +930,14 @@ button:hover .cv-sticker,button:focus-visible .cv-sticker{transform:scale(1.14) 
   text-transform: uppercase;
   white-space: nowrap;
   box-shadow: 4px 4px 0 var(--accent);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.16s ease;
 }
 
-.contact-btn:hover {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0 var(--accent);
+@media (hover: hover) {
+  .contact-btn:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--accent);
+  }
 }
 
 .contact-btn:focus-visible {
@@ -1097,10 +1114,12 @@ html.motion-ready [data-sticker].is-in {
   transform: translateX(var(--sticker-tx, 0%)) scale(1) rotate(var(--sticker-rot, 0deg));
 }
 
-html.motion-ready [data-sticker].is-in:hover.sticker-hover-reset {
-  transform: translateY(-2px) rotate(0deg);
-  transition: transform 0.15s ease;
-  transition-delay: 0ms;
+@media (hover: hover) {
+  html.motion-ready [data-sticker].is-in:hover.sticker-hover-reset {
+    transform: translateY(-2px) rotate(0deg);
+    transition: transform 0.15s ease;
+    transition-delay: 0ms;
+  }
 }
 
 /* Item 8: Desktop project folder scaling & photo tilt-in */
@@ -1109,10 +1128,6 @@ html.motion-ready [data-sticker].is-in:hover.sticker-hover-reset {
 }
 
 @media (min-width: 761px) {
-  .folder-panel {
-    transition: filter 0.35s var(--ease-out);
-  }
-
   .folder {
     transition: transform 0.35s var(--ease-out);
   }
@@ -1131,19 +1146,21 @@ html.motion-ready [data-sticker].is-in:hover.sticker-hover-reset {
     opacity: 1;
   }
 
-  html.motion-ready .shot-frame.is-in:hover {
-    transform: rotate(0deg) scale(1.015);
-    transition-duration: 0.25s;
+  @media (hover: hover) {
+    html.motion-ready .shot-frame.is-in:hover {
+      transform: rotate(0deg) scale(1.015);
+      transition-duration: 0.25s;
+    }
   }
 }
 
 /* Item 9: Service cards pile-to-fan transition */
 .fcard[data-fan-anim="true"] {
-  transition: transform 0.8s var(--ease-pop), filter 0.6s var(--ease), box-shadow 0.4s ease;
+  transition: transform 0.8s var(--ease-pop);
 }
 
 .fcard[data-tilting="true"] {
-  transition: transform 0.08s linear, filter 0.6s var(--ease), box-shadow 0.4s ease !important;
+  transition: transform 0.08s linear !important;
 }
 
 /* Item 10: Skills crew pause off-screen (all viewports) + desktop walk-in */
@@ -1169,16 +1186,18 @@ html.motion-ready [data-sticker].is-in:hover.sticker-hover-reset {
     transform: translateX(0);
   }
 
-  html.motion-ready .skill-sheet.is-in .crew-item:hover {
-    transform: translateY(-10px) rotate(-6deg);
-    transition: transform 0.2s var(--ease-out);
-    transition-delay: 0ms;
+  @media (hover: hover) {
+    html.motion-ready .skill-sheet.is-in .crew-item:hover {
+      transform: translateY(-10px) rotate(-6deg);
+      transition: transform 0.2s var(--ease-out);
+      transition-delay: 0ms;
+    }
   }
 }
 
 /* Achievements taped award cards (#achievements) */
 .aw-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(12,1fr);gap:34px 24px}
-.aw{--t:-1.2deg;--card:#fff;--txt:#111;--sub:#5c5c5c;position:relative;grid-column:span 3;display:flex;flex-direction:column;gap:12px;background:var(--card);color:var(--txt);padding:28px 20px 22px;box-shadow:0 1px 2px rgba(0,0,0,.12),0 16px 26px -16px rgba(0,0,0,.45);transform:rotate(var(--t));transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .35s,opacity .4s}
+.aw{--t:-1.2deg;--card:#fff;--txt:#111;--sub:#5c5c5c;position:relative;grid-column:span 3;display:flex;flex-direction:column;gap:12px;background:var(--card);color:var(--txt);padding:28px 20px 22px;box-shadow:0 1px 2px rgba(0,0,0,.12),0 16px 26px -16px rgba(0,0,0,.45);transform:rotate(var(--t));transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .4s}
 .aw:nth-child(even){--t:1deg}
 .aw:nth-child(3n){--t:-.5deg}
 .aw::before{content:"";position:absolute;left:50%;top:-11px;width:78px;height:22px;margin-left:-39px;background:#FFD23F;opacity:.88;transform:rotate(-3deg)}
@@ -1195,7 +1214,7 @@ html.motion-ready [data-sticker].is-in:hover.sticker-hover-reset {
 .aw:nth-child(-n+3) .aw-ic{width:92px;height:95px}
 .aw:nth-child(-n+3) b{font-size:21px;line-height:1.15}
 .aw:nth-child(n+8){grid-column:span 4;flex-direction:row;align-items:center;gap:16px}
-.aw:hover{transform:translateY(-6px) rotate(0);box-shadow:0 2px 3px rgba(0,0,0,.12),0 26px 34px -18px rgba(0,0,0,.5)}
+@media (hover:hover){.aw:hover{transform:translateY(-6px) rotate(0);box-shadow:0 2px 3px rgba(0,0,0,.12),0 26px 34px -18px rgba(0,0,0,.5)}}
 @media (max-width:1000px){.aw.aw:nth-child(n){grid-column:span 6;flex-direction:row;align-items:center;gap:16px}.aw.aw:nth-child(3),.aw.aw:last-child{grid-column:span 12;--t:-.3deg}}
 @media (max-width:620px){.ach-title{font-size:7.4vw !important}.aw-grid{gap:26px 0}.aw.aw:nth-child(n){grid-column:span 12;padding:26px 18px 20px;--t:-.6deg}.aw.aw:nth-child(even){--t:.6deg}.aw.aw:nth-child(n) .aw-ic{width:62px;height:64px}.aw.aw:nth-child(-n+3) b{font-size:19px}}
 @media (prefers-reduced-motion:no-preference){.aw-grid.aw-wait .aw:nth-child(n){opacity:0;transform:translateY(-46px) rotate(5deg)}}
@@ -1220,7 +1239,7 @@ html.motion-ready .journey-shelf.is-in .shelf-book-slot {
 .btn-press:active {
   transform: translate(3px, 3px) !important;
   box-shadow: 1px 1px 0 var(--btn-shadow, var(--accent)) !important;
-  transition: transform 0.12s ease, box-shadow 0.12s ease !important;
+  transition: transform 0.12s ease !important;
 }
 
 /* Hello intro_1 word-by-word highlight (desktop >760px) */
@@ -1305,3 +1324,7 @@ html.motion-ready .journey-shelf.is-in .shelf-book-slot {
     transition: none !important;
   }
 }
+
+/* Lite mode for low-power devices and Save-Data connections */
+.lite .fs-tw,.lite .fs-crown,.lite .fs-glide,.lite .fs-ring,.lite .fs-glint{animation:none!important}
+.lite .fs-ring,.lite .fs-spark:nth-of-type(even){display:none}

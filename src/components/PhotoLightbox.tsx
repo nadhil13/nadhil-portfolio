@@ -55,7 +55,7 @@ export function PhotoLightbox({
       aria-modal="true"
       aria-label={`Photo ${currentIndex + 1} of ${photos.length}: ${photo.caption}`}
       onClick={onClose}
-      className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-[#111111]/90 p-5 backdrop-blur-sm md:p-10"
+      className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-[#111111]/94 p-5 md:p-10"
     >
       <div className="flex w-full max-w-4xl items-center justify-between pb-4 text-[#F1F0EC]">
         <div className="flex items-center gap-3 text-xs font-medium">
@@ -77,7 +77,7 @@ export function PhotoLightbox({
           type="button"
           onClick={onClose}
           aria-label="Close photo lightbox"
-          className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/14 text-[#F1F0EC] transition-colors hover:bg-white/26 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/14 text-[#F1F0EC] transition-colors hover:bg-white/26 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           <X className="h-5 w-5" />
         </button>

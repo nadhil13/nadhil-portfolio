@@ -242,7 +242,7 @@ function livingFooter(box: HTMLElement, svgText: string) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (still || !('IntersectionObserver' in window)) {
     fs.classList.remove('fs-wait');
-    return;
+    return () => {};
   }
   const anims = [...fs.querySelectorAll<HTMLElement>('.fs-spark')].map((el, i) => {
     const lane = i >> 1;
@@ -275,11 +275,20 @@ function livingFooter(box: HTMLElement, svgText: string) {
     });
     raf = seen && Math.abs(tx - nx) > 0.002 ? requestAnimationFrame(step) : 0;
   };
-  new IntersectionObserver(([e]) => {
+  const syncRun = () => {
+    const active = seen && !document.hidden;
+    fs.classList.toggle('fs-run', active);
+    anims.forEach((a) => (active ? a.play() : a.pause()));
+    if (!active && raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  };
+  const io = new IntersectionObserver(([e]) => {
     seen = e.isIntersecting;
-    fs.classList.toggle('fs-run', seen);
-    anims.forEach((a) => (seen ? a.play() : a.pause()));
-  }).observe(fs);
+    syncRun();
+  });
+  io.observe(fs);
   const enter = new IntersectionObserver(
     ([e]) => {
       if (e.isIntersecting) {
@@ -290,20 +299,26 @@ function livingFooter(box: HTMLElement, svgText: string) {
     { threshold: 0.25 }
   );
   enter.observe(fs);
-  if (matchMedia('(hover: hover)').matches)
-    addEventListener(
-      'pointermove',
-      (e) => {
-        tx = (e.clientX / innerWidth) * 2 - 1;
-        if (seen && !raf) raf = requestAnimationFrame(step);
-      },
-      { passive: true }
-    );
+  const onPointerMove = (e: PointerEvent) => {
+    tx = (e.clientX / innerWidth) * 2 - 1;
+    if (seen && !document.hidden && !raf) raf = requestAnimationFrame(step);
+  };
+  const canHover = matchMedia('(hover: hover)').matches;
+  if (canHover) addEventListener('pointermove', onPointerMove, { passive: true });
+  document.addEventListener('visibilitychange', syncRun);
+  return () => {
+    if (raf) cancelAnimationFrame(raf);
+    anims.forEach((a) => a.cancel());
+    io.disconnect();
+    enter.disconnect();
+    if (canHover) removeEventListener('pointermove', onPointerMove);
+    document.removeEventListener('visibilitychange', syncRun);
+  };
 }
 
 // MASCOT EYES + BLINK without a permanent loop: they move only when there is something to look at.
 function mascotEyes(svg: SVGSVGElement) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
   const pupils: [SVGGElement, number][] = (
     [
       ['#pupil-left', 88],
@@ -342,10 +357,11 @@ function mascotEyes(svg: SVGSVGElement) {
   };
   addEventListener('pointermove', onPoint, { passive: true });
   addEventListener('pointerdown', onPoint, { passive: true });
-  new IntersectionObserver(([e]) => {
+  const io = new IntersectionObserver(([e]) => {
     seen = e.isIntersecting;
-  }).observe(svg);
-  setInterval(() => {
+  });
+  io.observe(svg);
+  const timer = setInterval(() => {
     if (!seen || document.hidden) return;
     const now = performance.now();
     if (now - last > 3000) {
@@ -362,6 +378,12 @@ function mascotEyes(svg: SVGSVGElement) {
       }, 140);
     }
   }, 1700);
+  return () => {
+    clearInterval(timer);
+    io.disconnect();
+    removeEventListener('pointermove', onPoint);
+    removeEventListener('pointerdown', onPoint);
+  };
 }
 
 export function FooterSection() {
@@ -439,6 +461,7 @@ export function FooterSection() {
     const host = mascotHostRef.current;
     if (!host || mascotInitRef.current) return;
     let cancelled = false;
+    let cleanup: (() => void) | undefined;
 
     fetch('/mascot.svg')
       .then((res) => (res.ok ? res.text() : ''))
@@ -449,7 +472,7 @@ export function FooterSection() {
         svg.setAttribute('aria-hidden', 'true');
         host.replaceChildren(svg);
         mascotInitRef.current = true;
-        mascotEyes(svg);
+        cleanup = mascotEyes(svg);
       })
       .catch(() => {
         // Ignore network errors cleanly
@@ -457,6 +480,8 @@ export function FooterSection() {
 
     return () => {
       cancelled = true;
+      cleanup?.();
+      if (cleanup) mascotInitRef.current = false;
     };
   }, []);
 
@@ -465,13 +490,14 @@ export function FooterSection() {
     const box = sceneBoxRef.current;
     if (!box || sceneInitRef.current) return;
     let cancelled = false;
+    let cleanup: (() => void) | undefined;
 
     fetch('/footer-scene.svg')
       .then((res) => (res.ok ? res.text() : ''))
       .then((text) => {
         if (cancelled || !text || sceneInitRef.current) return;
         sceneInitRef.current = true;
-        livingFooter(box, text);
+        cleanup = livingFooter(box, text);
       })
       .catch(() => {
         // Ignore network errors cleanly
@@ -479,6 +505,8 @@ export function FooterSection() {
 
     return () => {
       cancelled = true;
+      cleanup?.();
+      if (cleanup) sceneInitRef.current = false;
     };
   }, []);
 

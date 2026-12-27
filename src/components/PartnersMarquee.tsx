@@ -1,26 +1,20 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { partners } from '../lib/portfolioData';
 import { TORN_BOTH_CLIP } from '../lib/tornEdges';
-import { stepMarquee, type MarqueeState } from '../lib/motion';
-import { isReducedMotion, observeOnce, registerMotionTask } from '../lib/motionLoop';
+import { observeOnce } from '../lib/motionLoop';
+import { smoothMarquee, type SmoothMarqueeHandle } from '../lib/smoothMarquee';
 import { SplitTitle } from './SplitTitle';
 
 export function PartnersMarquee() {
-  // Repeat each row cleanly so the seamless -50% loop always spans wider than desktop viewports
-  // (both rows have 6 items, divisible by 3, so nth-child(3n+1)/(3n+2) rhythm repeats seamlessly)
-  const row1 = [...partners.row_1, ...partners.row_1, ...partners.row_1, ...partners.row_1];
-  const row2 = [...partners.row_2, ...partners.row_2, ...partners.row_2, ...partners.row_2];
+  // Both rows have 6 items (divisible by 3), so nth-child(3n+1)/(3n+2) rhythm repeats seamlessly
+  const row1 = [...partners.row_1, ...partners.row_1];
+  const row2 = [...partners.row_2, ...partners.row_2];
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const track1Ref = useRef<HTMLDivElement | null>(null);
   const track2Ref = useRef<HTMLDivElement | null>(null);
-  const state1Ref = useRef<MarqueeState>({ x: 0, skew: 0 });
-  const state2Ref = useRef<MarqueeState>({ x: 0, skew: 0 });
-  const halfW1Ref = useRef(0);
-  const halfW2Ref = useRef(0);
-  const hover1Ref = useRef(false);
-  const hover2Ref = useRef(false);
-  const inViewRef = useRef(false);
+  const marquee1Ref = useRef<SmoothMarqueeHandle | null>(null);
+  const marquee2Ref = useRef<SmoothMarqueeHandle | null>(null);
   const [entered, setEntered] = useState(false);
 
   useEffect(() => {
@@ -36,69 +30,30 @@ export function PartnersMarquee() {
     const t2 = track2Ref.current;
     if (!section || !t1 || !t2) return;
 
-    const measure = () => {
-      halfW1Ref.current = t1.scrollWidth / 2;
-      halfW2Ref.current = t2.scrollWidth / 2;
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(t1);
-    ro.observe(t2);
+    const m1 = smoothMarquee(t1, 45, -1);
+    const m2 = smoothMarquee(t2, 37, 1);
+    marquee1Ref.current = m1;
+    marquee2Ref.current = m2;
 
     const io =
       typeof IntersectionObserver !== 'undefined'
         ? new IntersectionObserver(
             (entries) => {
               const visible = entries.some((entry) => entry.isIntersecting);
-              inViewRef.current = visible;
               section.dataset.partnersPaused = visible ? 'false' : 'true';
             },
             { threshold: 0.01, rootMargin: '80px 0px' }
           )
         : null;
     if (io) io.observe(section);
-    else {
-      inViewRef.current = true;
-      section.dataset.partnersPaused = 'false';
-    }
-
-    if (isReducedMotion()) {
-      t1.style.transform = 'translate3d(0, 0, 0)';
-      t2.style.transform = 'translate3d(0, 0, 0)';
-      section.dataset.partnersPaused = 'true';
-      return () => {
-        io?.disconnect();
-        ro.disconnect();
-      };
-    }
-
-    const unregister = registerMotionTask((frame) => {
-      if (frame.reduced) {
-        t1.style.transform = 'translate3d(0, 0, 0)';
-        t2.style.transform = 'translate3d(0, 0, 0)';
-        return;
-      }
-      if (!inViewRef.current || document.hidden) return;
-
-      if (!hover1Ref.current) {
-        const next1 = stepMarquee(state1Ref.current, 0.75, -1, frame.scrollVelocity, halfW1Ref.current);
-        state1Ref.current = next1;
-        const skew1 = next1.skew !== 0 ? ` skewX(${next1.skew.toFixed(2)}deg)` : '';
-        t1.style.transform = `translate3d(${next1.x.toFixed(2)}px, 0, 0)${skew1}`;
-      }
-
-      if (!hover2Ref.current) {
-        const next2 = stepMarquee(state2Ref.current, 0.62, 1, frame.scrollVelocity, halfW2Ref.current);
-        state2Ref.current = next2;
-        const skew2 = next2.skew !== 0 ? ` skewX(${next2.skew.toFixed(2)}deg)` : '';
-        t2.style.transform = `translate3d(${next2.x.toFixed(2)}px, 0, 0)${skew2}`;
-      }
-    });
+    else section.dataset.partnersPaused = 'false';
 
     return () => {
-      unregister();
+      m1.destroy();
+      m2.destroy();
+      marquee1Ref.current = null;
+      marquee2Ref.current = null;
       io?.disconnect();
-      ro.disconnect();
     };
   }, []);
 
@@ -138,60 +93,56 @@ export function PartnersMarquee() {
         <div
           className="partners-row overflow-hidden py-3"
           aria-label="Places I worked or volunteered with"
-          onMouseEnter={() => {
-            hover1Ref.current = true;
-          }}
-          onMouseLeave={() => {
-            hover1Ref.current = false;
-          }}
+          onMouseEnter={() => marquee1Ref.current?.setPaused(true)}
+          onMouseLeave={() => marquee1Ref.current?.setPaused(false)}
         >
           <div ref={track1Ref} className="partners-track-1">
-            {row1.map((name, idx) => (
-              <span
-                key={`r1-${idx}`}
-                aria-hidden={idx >= partners.row_1.length}
-                data-sticker="true"
-                style={
-                  {
-                    '--sticker-rot': getStickerRot(idx),
-                    '--sticker-delay': `${Math.min(idx % 6, 7) * 40}ms`,
-                  } as CSSProperties
-                }
-                className={`partner-sticker${entered ? ' is-in' : ''}`}
-              >
-                {name}
-              </span>
-            ))}
+            <div className="flex shrink-0 items-center gap-[18px] pr-[18px]">
+              {row1.map((name, idx) => (
+                <span
+                  key={`r1-${idx}`}
+                  aria-hidden={idx >= partners.row_1.length}
+                  data-sticker="true"
+                  style={
+                    {
+                      '--sticker-rot': getStickerRot(idx),
+                      '--sticker-delay': `${Math.min(idx % 6, 7) * 40}ms`,
+                    } as CSSProperties
+                  }
+                  className={`partner-sticker${entered ? ' is-in' : ''}`}
+                >
+                  {name}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
 
         <div
           className="partners-row overflow-hidden py-3"
           aria-label="Places I took courses or certifications from"
-          onMouseEnter={() => {
-            hover2Ref.current = true;
-          }}
-          onMouseLeave={() => {
-            hover2Ref.current = false;
-          }}
+          onMouseEnter={() => marquee2Ref.current?.setPaused(true)}
+          onMouseLeave={() => marquee2Ref.current?.setPaused(false)}
         >
           <div ref={track2Ref} className="partners-track-2">
-            {row2.map((name, idx) => (
-              <span
-                key={`r2-${idx}`}
-                aria-hidden={idx >= partners.row_2.length}
-                data-sticker="true"
-                style={
-                  {
-                    '--sticker-rot': getStickerRot(idx),
-                    '--sticker-delay': `${Math.min(idx % 6, 7) * 40}ms`,
-                  } as CSSProperties
-                }
-                className={`partner-sticker${entered ? ' is-in' : ''}`}
-              >
-                {name}
-              </span>
-            ))}
+            <div className="flex shrink-0 items-center gap-[18px] pr-[18px]">
+              {row2.map((name, idx) => (
+                <span
+                  key={`r2-${idx}`}
+                  aria-hidden={idx >= partners.row_2.length}
+                  data-sticker="true"
+                  style={
+                    {
+                      '--sticker-rot': getStickerRot(idx),
+                      '--sticker-delay': `${Math.min(idx % 6, 7) * 40}ms`,
+                    } as CSSProperties
+                  }
+                  className={`partner-sticker${entered ? ' is-in' : ''}`}
+                >
+                  {name}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       </div>

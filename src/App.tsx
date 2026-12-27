@@ -16,6 +16,7 @@ import { ProjectModal } from './components/ProjectModal';
 import { PhotoLightbox } from './components/PhotoLightbox';
 import { heroRoles, type ProjectItem } from './lib/portfolioData';
 import { initMotionRoot } from './lib/motionLoop';
+import { liteMode } from './lib/liteMode';
 
 export default function App() {
   const [activeRoleIndex, setActiveRoleIndex] = useState(0);
@@ -26,6 +27,7 @@ export default function App() {
   }>({ photos: [], index: null });
 
   useEffect(() => {
+    liteMode();
     return initMotionRoot();
   }, []);
 

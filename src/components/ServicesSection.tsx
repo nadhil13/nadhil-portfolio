@@ -22,21 +22,27 @@ export function ServicesSection() {
     typeof window !== 'undefined' ? isReducedMotion() : false
   );
   const [fanAnimActive, setFanAnimActive] = useState(false);
-  const [tilt, setTilt] = useState<{ rx: number; ry: number; active: boolean }>({
-    rx: 0,
-    ry: 0,
-    active: false,
-  });
 
   const matRef = useRef<HTMLDivElement | null>(null);
   const fanTimerRef = useRef<number | null>(null);
   const touchStartXRef = useRef<number | null>(null);
+  const tiltRafRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const onResize = () => setViewportW(window.innerWidth);
-    onResize();
+    let lastW = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === lastW) return;
+      lastW = window.innerWidth;
+      setViewportW(window.innerWidth);
+    };
     window.addEventListener('resize', onResize, { passive: true });
-    return () => window.removeEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      if (tiltRafRef.current !== null) {
+        cancelAnimationFrame(tiltRafRef.current);
+        tiltRafRef.current = null;
+      }
+    };
   }, []);
 
   // Item 9: Start as a single pile until mat enters, then fan out (.8s var(--ease-pop))
@@ -107,7 +113,7 @@ export function ServicesSection() {
       <div
         ref={matRef}
         data-fanned={fanned ? 'true' : 'false'}
-        className="cutting-mat"
+        className="cutting-mat touch-pan-y"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -141,10 +147,7 @@ export function ServicesSection() {
                 : 0.92;
             const zIndex = 10 - absD;
 
-            const isTiltingFront = isFront && tilt.active && fanned && !isMobileViewport();
-            const transformStr = isTiltingFront
-              ? `translate(-50%, -50%) perspective(900px) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg) scale(1)`
-              : `translate(-50%, -50%) translate3d(${x}px, ${y}px, 0) rotate(${rot}deg) scale(${scale})`;
+            const transformStr = `translate(-50%, -50%) translate3d(${x}px, ${y}px, 0) rotate(${rot}deg) scale(${scale})`;
 
             return (
               <article
@@ -153,13 +156,11 @@ export function ServicesSection() {
                 data-front={isFront ? 'true' : 'false'}
                 data-distance={d}
                 data-fan-anim={fanAnimActive ? 'true' : 'false'}
-                data-tilting={isTiltingFront ? 'true' : 'false'}
                 role={isFront ? undefined : 'button'}
                 tabIndex={isFront ? -1 : 0}
                 aria-label={isFront ? undefined : `Bring ${service.title} card to front`}
                 onClick={() => {
                   if (!isFront) {
-                    setTilt({ rx: 0, ry: 0, active: false });
                     setCurrent(i);
                   }
                 }}
@@ -167,22 +168,33 @@ export function ServicesSection() {
                   if (!isFront || !fanned || isReducedMotion() || isMobileViewport() || !isHoverDevice()) {
                     return;
                   }
-                  const rect = e.currentTarget.getBoundingClientRect();
+                  const el = e.currentTarget;
+                  const rect = el.getBoundingClientRect();
                   const px = (e.clientX - rect.left) / rect.width;
                   const py = (e.clientY - rect.top) / rect.height;
-                  const ry = (px - 0.5) * 10; // max ±5deg
-                  const rx = -(py - 0.5) * 10; // max ±5deg
-                  setTilt({ rx, ry, active: true });
+                  const ry = (px - 0.5) * 10;
+                  const rx = -(py - 0.5) * 10;
+                  if (tiltRafRef.current !== null) cancelAnimationFrame(tiltRafRef.current);
+                  tiltRafRef.current = requestAnimationFrame(() => {
+                    tiltRafRef.current = null;
+                    el.dataset.tilting = 'true';
+                    el.style.transform = `translate(-50%, -50%) perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(1)`;
+                  });
                 }}
-                onPointerLeave={() => {
-                  if (isFront && tilt.active) {
-                    setTilt({ rx: 0, ry: 0, active: false });
+                onPointerLeave={(e) => {
+                  if (tiltRafRef.current !== null) {
+                    cancelAnimationFrame(tiltRafRef.current);
+                    tiltRafRef.current = null;
+                  }
+                  const el = e.currentTarget;
+                  if (el.dataset.tilting === 'true') {
+                    delete el.dataset.tilting;
+                    el.style.transform = transformStr;
                   }
                 }}
                 onKeyDown={(e) => {
                   if (!isFront && (e.key === 'Enter' || e.key === ' ')) {
                     e.preventDefault();
-                    setTilt({ rx: 0, ry: 0, active: false });
                     setCurrent(i);
                   }
                 }}
@@ -319,7 +331,7 @@ export function ServicesSection() {
             type="button"
             onClick={goPrev}
             aria-label="Previous card"
-            className="flex h-[42px] w-[42px] cursor-pointer items-center justify-center rounded-full border-[1.5px] border-white/85 text-white transition-colors hover:bg-white hover:text-[#1D4A33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full border-[1.5px] border-white/85 text-white transition-colors hover:bg-white hover:text-[#1D4A33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -335,7 +347,7 @@ export function ServicesSection() {
                   aria-selected={active}
                   aria-label={`Show ${service.title}`}
                   onClick={() => setCurrent(idx)}
-                  className={`h-2.5 cursor-pointer rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                  className={`h-2.5 cursor-pointer rounded-full transition-[transform,opacity,background-color] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                     active ? 'w-7 bg-white' : 'w-2.5 bg-white/45 hover:bg-white/75'
                   }`}
                 />
@@ -347,7 +359,7 @@ export function ServicesSection() {
             type="button"
             onClick={goNext}
             aria-label="Next card"
-            className="flex h-[42px] w-[42px] cursor-pointer items-center justify-center rounded-full border-[1.5px] border-white/85 text-white transition-colors hover:bg-white hover:text-[#1D4A33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full border-[1.5px] border-white/85 text-white transition-colors hover:bg-white hover:text-[#1D4A33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
