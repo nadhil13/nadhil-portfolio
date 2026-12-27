@@ -1,17 +1,66 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { achievements } from '../lib/portfolioData';
-import { observeOnce } from '../lib/motionLoop';
 import { SplitTitle } from './SplitTitle';
+
+// AWARD CARDS: one die-cut sticker per item, drawn as inline SVG
+const awardMedal = (c: string, d: string, n?: number) =>
+  `<path d="M-15-30H-3L5-6H-7ZM15-30H3L-5-6H7Z" fill="#E8392B"/><path d="M-3-30H3L0-20Z" fill="#B3261B"/><circle cy="8" r="19" fill="${c}"/><circle cy="8" r="14.5" fill="none" stroke="${d}" stroke-width="2"/>` +
+  (n
+    ? `<text y="15" text-anchor="middle" font-size="19" font-weight="900" fill="#111">${n}</text>`
+    : `<path d="M0-3 3.2 4 11 4.8 5.2 10 6.9 17.5 0 13.5-6.9 17.5-5.2 10-11 4.8-3.2 4Z" fill="#111"/>`);
+
+function awardIcon(title: string) {
+  let art =
+    '<path d="M0-26 7.5-9 26-7.2 12 5 16.2 23 0 13.5-16.2 23-12 5-26-7.2-7.5-9Z" fill="#FFD23F"/>';
+  if (/PLN|warehouse/i.test(title))
+    art = '<path d="M7-30-19 5H-2L-7 30 19-7H2Z" fill="#FFD23F"/>';
+  else if (/speaker/i.test(title))
+    art =
+      '<path d="M-5 4H5L3 28H-3Z" fill="#111"/><circle cy="-10" r="15" fill="#9AA4B2"/><path d="M-15-10H15M0-25V5" stroke="#111" stroke-width="2"/>';
+  else if (/1st place/i.test(title)) art = awardMedal('#FFD23F', '#D99A00', 1);
+  else if (/2nd place/i.test(title)) art = awardMedal('#D5DAE1', '#8D97A5', 2);
+  else if (/3rd place/i.test(title)) art = awardMedal('#E0A06A', '#A8662F', 3);
+  else if (/gold medal/i.test(title)) art = awardMedal('#FFD23F', '#D99A00');
+  else if (/silver medal/i.test(title)) art = awardMedal('#D5DAE1', '#8D97A5');
+  return `<svg class="aw-ic" viewBox="-34 -36 68 70" aria-hidden="true">${art}</svg>`;
+}
 
 export function AchievementsSection() {
   const listRef = useRef<HTMLUListElement | null>(null);
-  const [entered, setEntered] = useState(false);
+  const [waiting, setWaiting] = useState(
+    () => typeof IntersectionObserver !== 'undefined'
+  );
+  const [delaysCleared, setDelaysCleared] = useState(
+    () => typeof IntersectionObserver === 'undefined'
+  );
 
   useEffect(() => {
-    return observeOnce(listRef.current, () => setEntered(true), {
-      threshold: 0.12,
-      rootMargin: '0px 0px -30px 0px',
-    });
+    const el = listRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setWaiting(false);
+      setDelaysCleared(true);
+      return;
+    }
+
+    let timer: number | null = null;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setWaiting(false);
+          io.disconnect();
+          timer = window.setTimeout(() => {
+            setDelaysCleared(true);
+          }, 1200);
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      if (timer !== null) window.clearTimeout(timer);
+    };
   }, []);
 
   return (
@@ -22,9 +71,9 @@ export function AchievementsSection() {
       {/* Section Header */}
       <div className="mb-12 flex flex-wrap items-baseline gap-x-5 gap-y-2">
         <SplitTitle
-          text={'ACHIEVE\u00ADMENTS'}
+          text="ACHIEVEMENTS"
           ariaLabel="ACHIEVEMENTS"
-          className="h font-wide font-black uppercase leading-[0.9] tracking-[-0.03em] text-[#111111]"
+          className="ach-title h font-wide font-black uppercase leading-[0.9] tracking-[-0.03em] text-[#111111]"
           style={{ fontSize: 'clamp(36px, 6vw, 88px)' }}
         />
         <span
@@ -35,34 +84,21 @@ export function AchievementsSection() {
         </span>
       </div>
 
-      {/* 2 CSS columns (1 column on mobile) */}
-      <ul ref={listRef} className="columns-1 gap-[48px] md:columns-2">
+      {/* Taped award cards grid */}
+      <ul ref={listRef} className={`aw-grid${waiting ? ' aw-wait' : ''}`}>
         {achievements.map((item, idx) => (
           <li
             key={item.title}
-            style={
-              {
-                '--ach-delay': `${Math.min(idx, 7) * 60}ms`,
-              } as CSSProperties
-            }
-            className={`ach-item break-inside-avoid py-[18px]${entered ? ' is-in' : ''}`}
+            className="aw"
+            style={delaysCleared ? undefined : { transitionDelay: `${idx * 70}ms` }}
           >
-            <div className="flex items-start gap-3">
-              <span
-                aria-hidden="true"
-                className="ach-star mt-[2px] shrink-0 text-[15px] font-bold leading-none"
-                style={{ color: 'var(--accent)' }}
-              >
-                ✦
-              </span>
-              <div className="min-w-0">
-                <h3 className="font-sans text-[17px] font-bold leading-[1.3] text-[#111111]">
-                  {item.title}
-                </h3>
-                <p className="mt-1 text-[13px] leading-[1.45] text-[#52514C]">
-                  {item.detail}
-                </p>
-              </div>
+            <span
+              style={{ display: 'contents' }}
+              dangerouslySetInnerHTML={{ __html: awardIcon(item.title) }}
+            />
+            <div className="aw-tx">
+              <b>{item.title}</b>
+              <span>{item.detail}</span>
             </div>
           </li>
         ))}
