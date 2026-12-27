@@ -2,8 +2,8 @@
   "full_name": "Muhammad Nadhil Arsy Al-Wafi",
   "nickname": "Nadhil",
   "greeting": "Hi, I'm Nadhil! Final-year Informatics Engineering student.",
-  "intro_1": "I build web platforms, machine-learning apps and tools that replace manual work. My latest is PERFORMA ITPLN, a KPI platform covering 29 indicators and 22 work units at my university.",
-  "intro_2": "I'm also a laboratory assistant at the Software Architecture & Quality Lab, a Google Student Ambassador graduate, and a national olympiad medalist. I'm looking for internships in software, data / AI, QA and product.",
+  "intro_1": "I build web platforms, machine-learning apps and tools that replace manual work. My latest is PERFORMA ITPLN, a KPI platform with its own REST API, database and 71 automated tests, covering 29 indicators and 22 work units at my university.",
+  "intro_2": "I'm also a laboratory assistant at the Software Architecture & Quality Lab, a Google Student Ambassador graduate, and a national olympiad medalist. I'm available for a software, data / AI, QA or product internship from January 2027, and ready to work on site in Jakarta.",
   "city": "Padang, Indonesia",
   "email": "nadhil564@gmail.com",
   "photo": "/me.webp",
@@ -17,7 +17,7 @@
     {
       "degree": "Senior High School, Science Major",
       "school": "SMAN 7 Padang",
-      "period": "2020 – 2023",
+      "period": "May 2020 – Jul 2023",
       "note": ""
     }
   ],
@@ -26,13 +26,13 @@
       "period": "Sep – Dec 2026",
       "position": "Software Development Intern",
       "organization": "PRP, Institut Teknologi PLN",
-      "summary": "Built PERFORMA ITPLN, the KPI platform",
+      "summary": "Built PERFORMA ITPLN: React, Node.js REST API, SQLite",
       "url": ""
     },
     {
       "period": "May – Jul 2026",
       "position": "Personal & Operational Assistant",
-      "organization": "Remote, part-time",
+      "organization": "Joseph Saputra · remote, part-time",
       "summary": "Testing, debugging, websites and automation workflows",
       "url": ""
     },
@@ -40,14 +40,14 @@
       "period": "Feb 2026",
       "position": "Intern",
       "organization": "PLN ULP Tabing, Padang",
-      "summary": "Built the warehouse material-return app",
+      "summary": "Built the warehouse app: web, Android, approvals, reports",
       "url": "https://github.com/nadhil13/pln-ulp-tabing"
     },
     {
       "period": "Sep 2025 – Feb 2026",
       "position": "Google Student Ambassador",
       "organization": "Google",
-      "summary": "Campus workshops and events on Google AI",
+      "summary": "2 campus events on Google AI, 240 participants in total",
       "url": ""
     },
     {
@@ -82,6 +82,6 @@
   ],
   "languages": [
     "Indonesian (native)",
-    "English (professional working proficiency)"
+    "English"
   ]
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { contactLinks, profile } from '../lib/portfolioData';
+import { contactLinks, CV_URL, profile } from '../lib/portfolioData';
 import { TORN_TOP_CLIP } from '../lib/tornEdges';
 import { SplitTitle } from './SplitTitle';
 
@@ -561,6 +561,7 @@ export function FooterSection() {
             <a
               key={link.label}
               href={link.url}
+              download={link.url === CV_URL ? true : undefined}
               target={isExternal ? '_blank' : undefined}
               rel={isExternal ? 'noopener' : undefined}
               className="contact-btn"

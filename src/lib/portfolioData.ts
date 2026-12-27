@@ -159,6 +159,7 @@ export const services: ServiceItem[] = servicesData;
 export const skillSections: SkillRole[] = skillsData;
 export const achievements: AchievementItem[] = achievementsData;
 export const contactLinks: ContactLink[] = contactData;
+export const CV_URL = '/CV-Muhammad-Nadhil-Arsy-Al-Wafi.pdf';
 export const partners: Partners = partnersData;
 export const products: ProductItem[] = productsData as ProductItem[];
 export const testimonial: Testimonial = testimonialData;
@@ -169,6 +170,11 @@ export const toolLogos: Record<string, string> = {
   JavaScript: '/logos/javascript.svg',
   'Next.js': '/logos/nextdotjs.svg',
   Laravel: '/logos/laravel.svg',
+  'Node.js': '/logos/nodedotjs.svg',
+  PHP: '/logos/php.svg',
+  'C++': '/logos/cplusplus.svg',
+  pandas: '/logos/pandas.svg',
+  'scikit-learn': '/logos/scikitlearn.svg',
   'Tailwind CSS': '/logos/tailwindcss.svg',
   Firebase: '/logos/firebase.svg',
   GitHub: '/logos/github.svg',
@@ -187,6 +193,13 @@ export const toolColors: Record<string, string> = {
   JavaScript: '#A88600',
   'Next.js': '#111111',
   Laravel: '#FF2D20',
+  'Node.js': '#3F7E2E',
+  PHP: '#5D62A0',
+  SQL: '#0F6B9A',
+  'C++': '#00599C',
+  'C#': '#6A2C91',
+  pandas: '#150458',
+  'scikit-learn': '#C2610C',
   'Tailwind CSS': '#0B8FB0',
   Firebase: '#DD2C00',
   GitHub: '#181717',
@@ -205,6 +218,8 @@ export const toolColors: Record<string, string> = {
 export const toolLetters: Record<string, string> = {
   'VS Code': 'VS',
   Excel: 'X',
+  SQL: 'SQL',
+  'C#': 'C#',
   Canva: 'Ca',
 };
 

@@ -6,7 +6,12 @@
       "TypeScript",
       "JavaScript",
       "Next.js",
+      "Node.js",
       "Laravel",
+      "PHP",
+      "SQL",
+      "C++",
+      "C#",
       "Tailwind CSS",
       "Firebase",
       "GitHub"
@@ -14,7 +19,7 @@
     "hard_skills": [
       {
         "title": "Full-stack web development",
-        "detail": "React, Next.js, Laravel and PHP"
+        "detail": "React, Next.js, Node.js, Laravel and PHP"
       },
       {
         "title": "Software architecture",
@@ -22,7 +27,7 @@
       },
       {
         "title": "REST API design",
-        "detail": "connecting interfaces to data"
+        "detail": "Node.js API and SQLite behind PERFORMA ITPLN"
       },
       {
         "title": "Role-based access",
@@ -43,6 +48,9 @@
     "role": "As a Data & AI Enthusiast",
     "toolkit": [
       "Python",
+      "pandas",
+      "scikit-learn",
+      "SQL",
       "R",
       "Jupyter",
       "Google Colab",
@@ -89,6 +97,10 @@
       {
         "title": "Functional & regression testing",
         "detail": "every menu and user role"
+      },
+      {
+        "title": "Automated testing",
+        "detail": "71 tests in PERFORMA ITPLN"
       },
       {
         "title": "Test case design",
@@ -180,7 +192,7 @@
         "items": [
           "Python Fundamental for Data Science, DQLab, 2024",
           "R Fundamental for Data Science, DQLab, 2024",
-          "Coding Camp Software Engineering, RevoU, 2025 & 2026",
+          "Coding Camp: Intro to Software Engineering, RevoU, 1-week course, 2025 & 2026",
           "Career Management Essentials, IBM SkillsBuild, 2025"
         ]
       }

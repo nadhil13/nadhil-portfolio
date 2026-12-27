@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { contactLinks, profile } from '../lib/portfolioData';
+import { contactLinks, CV_URL, profile } from '../lib/portfolioData';
 import { useDialog } from '../lib/useDialog';
 
 const NAV_LINKS = [
@@ -69,10 +69,10 @@ export function Navbar() {
             </span>
           </a>
 
-          <div className="flex items-center gap-3 lg:gap-7">
+          <div className="flex items-center gap-3 lg:gap-4 xl:gap-6">
             <nav
               aria-label="Primary navigation"
-              className="hidden items-center gap-6 text-[14px] font-medium text-[#111111]/85 lg:flex"
+              className="hidden items-center gap-5 text-[14px] xl:gap-6 font-medium text-[#111111]/85 lg:flex"
             >
               {NAV_LINKS.map((item) => (
                 <a
@@ -86,6 +86,13 @@ export function Navbar() {
               ))}
             </nav>
 
+            <a
+              href={CV_URL}
+              download
+              className="btn-press hidden h-[44px] items-center justify-center border-2 border-[#111111] bg-white px-4 font-wide text-[11px] font-extrabold tracking-wider text-[#111111] uppercase whitespace-nowrap shrink-0 transition-transform duration-150 hover:translate-x-[1px] hover:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] sm:inline-flex"
+            >
+              CV ↓
+            </a>
             <a
               href={`mailto:${profile.email}`}
               style={{ boxShadow: '4px 4px 0 var(--accent)' }}
@@ -153,6 +160,7 @@ export function Navbar() {
               <a
                 key={link.url}
                 href={link.url}
+                download={link.url === CV_URL ? true : undefined}
                 target={link.url.startsWith('http') ? '_blank' : undefined}
                 rel={link.url.startsWith('http') ? 'noopener noreferrer' : undefined}
                 className="inline-flex min-h-[44px] items-center underline underline-offset-4"

@@ -1,3 +1,5 @@
+import { CV_URL } from '../lib/portfolioData';
+
 export function MidCtaSection() {
   return (
     <section
@@ -19,10 +21,18 @@ export function MidCtaSection() {
             liked what you see?
           </p>
           <p className="mt-2 text-[16px] font-semibold leading-[1.45] text-[#111111] md:text-[17px]">
-            Looking for an intern in software, data, QA or product?
+            Available from January 2027 for software, data, QA or product internships.
           </p>
         </div>
 
+        <div className="flex shrink-0 flex-col gap-3">
+        <a
+          href={CV_URL}
+          download
+          className="btn inline-flex items-center justify-center border-2 border-[#111111] bg-white px-4 py-3 font-mono text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#111111] text-center transition-transform duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+        >
+          Download my CV ↓
+        </a>
         <a
           href="#services"
           style={{ boxShadow: '4px 4px 0 var(--accent)' }}
@@ -30,6 +40,7 @@ export function MidCtaSection() {
         >
           See how we can work together →
         </a>
+        </div>
       </div>
     </section>
   );

@@ -2,7 +2,7 @@
   {
     "title": "Software Engineer",
     "meta": "Engineering",
-    "desc": "Full-stack web developer with React, TypeScript, Laravel and PHP. Built PERFORMA ITPLN, a KPI platform for 22 university work units.",
+    "desc": "Full-stack web developer with React, TypeScript, Node.js, Laravel and PHP. Built PERFORMA ITPLN, a KPI platform for 22 university work units.",
     "color": "#E8392B",
     "cutout": "/hero/swe.webp",
     "size": 1
@@ -10,7 +10,7 @@
   {
     "title": "Data & AI Enthusiast",
     "meta": "Data & AI",
-    "desc": "Built GridForecast, which predicts national electricity demand with machine learning, and a fuzzy-logic expert system for home electricity audits.",
+    "desc": "Built GridForecast, which projects electricity demand with scikit-learn models, and a fuzzy-logic expert system for home electricity audits.",
     "color": "#1F9D55",
     "cutout": "/hero/data.webp",
     "size": 1
@@ -18,7 +18,7 @@
   {
     "title": "Software QA",
     "meta": "Quality",
-    "desc": "Laboratory assistant at the Software Architecture & Quality Lab since 2024. Tested PERFORMA ITPLN across every menu and user role.",
+    "desc": "Laboratory assistant at the Software Architecture & Quality Lab since 2024. Tested PERFORMA ITPLN across every menu and user role, with 71 automated tests.",
     "color": "#F0459A",
     "cutout": "/hero/qa.webp",
     "size": 1

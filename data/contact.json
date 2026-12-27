@@ -4,11 +4,19 @@
     "url": "mailto:nadhil564@gmail.com"
   },
   {
+    "label": "Download CV ↓",
+    "url": "/CV-Muhammad-Nadhil-Arsy-Al-Wafi.pdf"
+  },
+  {
     "label": "LinkedIn",
     "url": "https://www.linkedin.com/in/muhammadnadhilarsy/"
   },
   {
     "label": "GitHub",
     "url": "https://github.com/nadhil13"
+  },
+  {
+    "label": "My 3D portfolio",
+    "url": "https://portfolio-omega-ten-o1q0isz57l.vercel.app/"
   }
 ]

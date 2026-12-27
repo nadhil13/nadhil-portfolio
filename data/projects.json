@@ -11,11 +11,11 @@
       },
       {
         "bold": "22 work units:",
-        "text": "role-based access with per-unit data isolation."
+        "text": "role-based access with per-unit data isolation, and a submit, review, approve and lock workflow."
       },
       {
-        "bold": "Full review workflow:",
-        "text": "submit, approve, revise and lock, with evidence verification and an audit trail. React, Vite."
+        "bold": "Full-stack and tested:",
+        "text": "React and Vite with a Node.js REST API and SQLite, an audit trail, PDF and Excel reports, and 71 automated tests."
       }
     ],
     "link_label": "View project",
@@ -41,12 +41,12 @@
         "text": "the return process was manual before the app."
       },
       {
-        "bold": "Official award",
-        "text": "from PLN ULP Tabing for building it (March 2026)."
+        "bold": "Web and Android:",
+        "text": "approval workflow, inventory, user roles, PDF and Excel reports. React, TypeScript, Firebase, Capacitor."
       },
       {
-        "bold": "Built with",
-        "text": "React, TypeScript and Tailwind CSS during a one-month internship."
+        "bold": "Official award",
+        "text": "from PLN ULP Tabing for building it (March 2026)."
       }
     ],
     "link_label": "View project",
@@ -65,15 +65,15 @@
     "title": "GridForecast",
     "period": "2026",
     "role": "Machine learning · Web app",
-    "tagline": "A web app that forecasts national electricity demand with a trained regression model.",
+    "tagline": "A dashboard that projects national electricity demand with trained regression models.",
     "points": [
       {
-        "bold": "Linear regression",
-        "text": "with an R² of 0.96, forecasting demand in TWh from 2025 to 2050."
+        "bold": "Two models:",
+        "text": "linear regression and SVR, trained with Python, pandas and scikit-learn on simulated 1990–2024 data."
       },
       {
-        "bold": "Runs in the browser:",
-        "text": "Next.js and TypeScript, with carbon impact and CSV export."
+        "bold": "Forecast to 2050",
+        "text": "in TWh, with carbon impact and CSV export, in Next.js and TypeScript."
       },
       {
         "bold": "Open source",
@@ -84,7 +84,7 @@
     "link_url": "https://github.com/nadhil13/GridForecast",
     "show_products": false,
     "image": "/media/projects/gridforecast.jpg",
-    "image_alt": "GridForecast dashboard with the electricity demand trajectory from 2025 to 2050",
+    "image_alt": "GridForecast forecast page with an electricity demand projection for 2050",
     "image_focus": "50% 50%",
     "image_ratio": "wide",
     "background": "#FFD54A",
@@ -153,5 +153,36 @@
     "text_color": "#FFFFFF",
     "highlight": "#FFE27A",
     "tilt": 2
+  },
+  {
+    "title": "Pamantiak Web",
+    "period": "2026",
+    "role": "Event platform · SMAN 7 Padang",
+    "tagline": "The registration platform for my high school's alumni reunion.",
+    "points": [
+      {
+        "bold": "Online registration",
+        "text": "with validated forms and photo upload."
+      },
+      {
+        "bold": "Live admin panel:",
+        "text": "real-time participant list, search and Excel export."
+      },
+      {
+        "bold": "Built with",
+        "text": "Next.js, TypeScript, Firebase and Cloudinary."
+      }
+    ],
+    "link_label": "View project",
+    "link_url": "https://github.com/nadhil13/pamantiak-web",
+    "show_products": false,
+    "image": "/media/projects/pamantiak.jpg",
+    "image_alt": "Home page of the Pamantiak alumni reunion website",
+    "image_focus": "50% 50%",
+    "image_ratio": "wide",
+    "background": "#0B5C8E",
+    "text_color": "#FFFFFF",
+    "highlight": "#FFD54A",
+    "tilt": -2
   }
 ]
