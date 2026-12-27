@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { profile, services } from '../lib/portfolioData';
+import { isHoverDevice, isMobileViewport, isReducedMotion, observeOnce } from '../lib/motionLoop';
 import { SafeImage } from './SafeImage';
+import { SplitTitle } from './SplitTitle';
 
 function getWrappedDistance(index: number, current: number, total: number): number {
   let d = index - current;
@@ -16,6 +18,18 @@ export function ServicesSection() {
   const [viewportW, setViewportW] = useState(
     typeof window !== 'undefined' ? window.innerWidth : 1280
   );
+  const [fanned, setFanned] = useState(() =>
+    typeof window !== 'undefined' ? isReducedMotion() : false
+  );
+  const [fanAnimActive, setFanAnimActive] = useState(false);
+  const [tilt, setTilt] = useState<{ rx: number; ry: number; active: boolean }>({
+    rx: 0,
+    ry: 0,
+    active: false,
+  });
+
+  const matRef = useRef<HTMLDivElement | null>(null);
+  const fanTimerRef = useRef<number | null>(null);
   const touchStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -23,6 +37,29 @@ export function ServicesSection() {
     onResize();
     window.addEventListener('resize', onResize, { passive: true });
     return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Item 9: Start as a single pile until mat enters, then fan out (.8s var(--ease-pop))
+  useEffect(() => {
+    if (isReducedMotion()) {
+      setFanned(true);
+      return;
+    }
+    const cleanup = observeOnce(
+      matRef.current,
+      () => {
+        setFanAnimActive(true);
+        setFanned(true);
+        fanTimerRef.current = window.setTimeout(() => {
+          setFanAnimActive(false);
+        }, 850);
+      },
+      { threshold: 0.22 }
+    );
+    return () => {
+      cleanup();
+      if (fanTimerRef.current !== null) window.clearTimeout(fanTimerRef.current);
+    };
   }, []);
 
   const isNarrow = viewportW <= 900;
@@ -53,12 +90,11 @@ export function ServicesSection() {
     >
       {/* Section header */}
       <div className="mb-10 flex flex-wrap items-baseline gap-x-5 gap-y-2">
-        <h2
+        <SplitTitle
+          text="WORK WITH ME"
           className="h font-wide font-black uppercase leading-[0.9] tracking-[-0.03em] text-[#111111]"
           style={{ fontSize: 'clamp(40px, 5.8vw, 86px)' }}
-        >
-          WORK WITH ME
-        </h2>
+        />
         <span
           className="-rotate-3 font-hand text-[26px] font-bold leading-none md:text-[32px]"
           style={{ color: 'var(--accent)' }}
@@ -69,6 +105,8 @@ export function ServicesSection() {
 
       {/* Green cutting mat */}
       <div
+        ref={matRef}
+        data-fanned={fanned ? 'true' : 'false'}
         className="cutting-mat"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
@@ -91,11 +129,22 @@ export function ServicesSection() {
             const isFront = d === 0;
             const num = String(i + 1).padStart(2, '0');
 
-            const x = d * (isNarrow ? Math.min(70, viewportW * 0.16) : 190);
-            const y = absD * (isNarrow ? 18 : 26);
-            const rot = d * (isNarrow ? 6 : 8);
-            const scale = isFront ? 1 : Math.max(0.6, 0.88 - (absD - 1) * 0.06);
+            const x = fanned ? d * (isNarrow ? Math.min(70, viewportW * 0.16) : 190) : 0;
+            const y = fanned ? absD * (isNarrow ? 18 : 26) : absD * 3;
+            const rot = fanned ? d * (isNarrow ? 6 : 8) : d * 1.5;
+            const scale = fanned
+              ? isFront
+                ? 1
+                : Math.max(0.6, 0.88 - (absD - 1) * 0.06)
+              : isFront
+                ? 0.96
+                : 0.92;
             const zIndex = 10 - absD;
+
+            const isTiltingFront = isFront && tilt.active && fanned && !isMobileViewport();
+            const transformStr = isTiltingFront
+              ? `translate(-50%, -50%) perspective(900px) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg) scale(1)`
+              : `translate(-50%, -50%) translate3d(${x}px, ${y}px, 0) rotate(${rot}deg) scale(${scale})`;
 
             return (
               <article
@@ -103,22 +152,44 @@ export function ServicesSection() {
                 data-card-index={i}
                 data-front={isFront ? 'true' : 'false'}
                 data-distance={d}
+                data-fan-anim={fanAnimActive ? 'true' : 'false'}
+                data-tilting={isTiltingFront ? 'true' : 'false'}
                 role={isFront ? undefined : 'button'}
                 tabIndex={isFront ? -1 : 0}
                 aria-label={isFront ? undefined : `Bring ${service.title} card to front`}
                 onClick={() => {
-                  if (!isFront) setCurrent(i);
+                  if (!isFront) {
+                    setTilt({ rx: 0, ry: 0, active: false });
+                    setCurrent(i);
+                  }
+                }}
+                onPointerMove={(e) => {
+                  if (!isFront || !fanned || isReducedMotion() || isMobileViewport() || !isHoverDevice()) {
+                    return;
+                  }
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const px = (e.clientX - rect.left) / rect.width;
+                  const py = (e.clientY - rect.top) / rect.height;
+                  const ry = (px - 0.5) * 10; // max ±5deg
+                  const rx = -(py - 0.5) * 10; // max ±5deg
+                  setTilt({ rx, ry, active: true });
+                }}
+                onPointerLeave={() => {
+                  if (isFront && tilt.active) {
+                    setTilt({ rx: 0, ry: 0, active: false });
+                  }
                 }}
                 onKeyDown={(e) => {
                   if (!isFront && (e.key === 'Enter' || e.key === ' ')) {
                     e.preventDefault();
+                    setTilt({ rx: 0, ry: 0, active: false });
                     setCurrent(i);
                   }
                 }}
                 style={{
                   zIndex,
                   filter: isFront ? 'none' : 'brightness(0.92)',
-                  transform: `translate(-50%, -50%) translate3d(${x}px, ${y}px, 0) rotate(${rot}deg) scale(${scale})`,
+                  transform: transformStr,
                   boxShadow: isFront
                     ? `0 0 0 3px ${service.color}, 0 24px 48px -12px rgba(0, 0, 0, 0.42)`
                     : '0 18px 36px -14px rgba(0, 0, 0, 0.34)',
@@ -208,10 +279,13 @@ export function ServicesSection() {
                       href={service.button_url}
                       tabIndex={isFront ? 0 : -1}
                       aria-hidden={isFront ? undefined : true}
-                      style={{
-                        boxShadow: `3px 3px 0 ${service.color}`,
-                        pointerEvents: isFront ? 'auto' : 'none',
-                      }}
+                      style={
+                        {
+                          boxShadow: `3px 3px 0 ${service.color}`,
+                          '--btn-shadow': service.color,
+                          pointerEvents: isFront ? 'auto' : 'none',
+                        } as CSSProperties
+                      }
                       className="btn inline-flex shrink-0 items-center whitespace-nowrap border-2 border-[#111111] bg-[#111111] px-3 py-2 font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-white transition-transform duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
                     >
                       {service.button_label}

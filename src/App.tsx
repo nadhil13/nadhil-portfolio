@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { MarqueeBand } from './components/MarqueeBand';
@@ -15,6 +15,7 @@ import { FooterSection } from './components/FooterSection';
 import { ProjectModal } from './components/ProjectModal';
 import { PhotoLightbox } from './components/PhotoLightbox';
 import { heroRoles, type ProjectItem } from './lib/portfolioData';
+import { initMotionRoot } from './lib/motionLoop';
 
 export default function App() {
   const [activeRoleIndex, setActiveRoleIndex] = useState(0);
@@ -23,6 +24,10 @@ export default function App() {
     photos: FlatJourneyPhoto[];
     index: number | null;
   }>({ photos: [], index: null });
+
+  useEffect(() => {
+    return initMotionRoot();
+  }, []);
 
   const handleOpenPhoto = (photos: FlatJourneyPhoto[], index: number) => {
     setLightboxState({ photos, index });
@@ -43,6 +48,11 @@ export default function App() {
       style={{ '--accent': activeAccent } as CSSProperties}
       className="min-h-screen bg-[#F1F0EC] text-[#111111]"
     >
+      <div
+        id="scroll-progress-bar"
+        aria-hidden="true"
+        className="scroll-progress-bar"
+      />
       <Navbar />
       <main>
         <HeroSection activeRoleIndex={activeRoleIndex} onSelectRole={setActiveRoleIndex} />

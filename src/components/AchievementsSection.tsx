@@ -1,6 +1,19 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { achievements } from '../lib/portfolioData';
+import { observeOnce } from '../lib/motionLoop';
+import { SplitTitle } from './SplitTitle';
 
 export function AchievementsSection() {
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const [entered, setEntered] = useState(false);
+
+  useEffect(() => {
+    return observeOnce(listRef.current, () => setEntered(true), {
+      threshold: 0.12,
+      rootMargin: '0px 0px -30px 0px',
+    });
+  }, []);
+
   return (
     <section
       id="achievements"
@@ -8,12 +21,12 @@ export function AchievementsSection() {
     >
       {/* Section Header */}
       <div className="mb-12 flex flex-wrap items-baseline gap-x-5 gap-y-2">
-        <h2
+        <SplitTitle
+          text={'ACHIEVE\u00ADMENTS'}
+          ariaLabel="ACHIEVEMENTS"
           className="h font-wide font-black uppercase leading-[0.9] tracking-[-0.03em] text-[#111111]"
           style={{ fontSize: 'clamp(36px, 6vw, 88px)' }}
-        >
-          ACHIEVE{'\u00AD'}MENTS
-        </h2>
+        />
         <span
           className="-rotate-3 font-hand text-[26px] font-bold leading-none md:text-[32px]"
           style={{ color: 'var(--accent)' }}
@@ -23,16 +36,21 @@ export function AchievementsSection() {
       </div>
 
       {/* 2 CSS columns (1 column on mobile) */}
-      <ul className="columns-1 gap-[48px] md:columns-2">
-        {achievements.map((item) => (
+      <ul ref={listRef} className="columns-1 gap-[48px] md:columns-2">
+        {achievements.map((item, idx) => (
           <li
             key={item.title}
-            className="break-inside-avoid border-t-[1.5px] border-[#111111] py-[18px]"
+            style={
+              {
+                '--ach-delay': `${Math.min(idx, 7) * 60}ms`,
+              } as CSSProperties
+            }
+            className={`ach-item break-inside-avoid py-[18px]${entered ? ' is-in' : ''}`}
           >
             <div className="flex items-start gap-3">
               <span
                 aria-hidden="true"
-                className="mt-[2px] shrink-0 text-[15px] font-bold leading-none"
+                className="ach-star mt-[2px] shrink-0 text-[15px] font-bold leading-none"
                 style={{ color: 'var(--accent)' }}
               >
                 ✦

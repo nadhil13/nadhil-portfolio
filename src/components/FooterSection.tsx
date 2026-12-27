@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { contactLinks, profile } from '../lib/portfolioData';
 import { TORN_TOP_CLIP } from '../lib/tornEdges';
+import { clamp, computeFooterSunRise, lerp } from '../lib/motion';
+import { registerMotionTask } from '../lib/motionLoop';
+import { SplitTitle } from './SplitTitle';
 
 function parseSvgElement(markup: string): SVGSVGElement | null {
   const trimmed = markup.trim();
@@ -21,6 +24,8 @@ export function FooterSection() {
   const sceneHostRef = useRef<HTMLDivElement | null>(null);
 
   const [mascotReady, setMascotReady] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [sceneInView, setSceneInView] = useState(false);
   const [waving, setWaving] = useState(false);
   const [hopping, setHopping] = useState(false);
   const [blinking, setBlinking] = useState(false);
@@ -132,6 +137,7 @@ export function FooterSection() {
           'Ink drawing of hills, power lines, sun, birds, and traditional Minangkabau houses by the sea',
         );
         host.replaceChildren(svg);
+        setSceneReady(true);
       })
       .catch(() => {
         // Ignore network errors cleanly
@@ -140,6 +146,23 @@ export function FooterSection() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // Pause birds drift/flap when footer scene is off-screen
+  useEffect(() => {
+    const footer = footerRef.current;
+    if (!footer || typeof IntersectionObserver === 'undefined') {
+      setSceneInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setSceneInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { threshold: 0.01, rootMargin: '60px 0px' }
+    );
+    observer.observe(footer);
+    return () => observer.disconnect();
   }, []);
 
   // Wave once when the section enters the viewport
@@ -190,7 +213,7 @@ export function FooterSection() {
     };
   }, [mascotReady]);
 
-  // Eye tracking: lerp pupils by 0.18 toward pointer; touch devices drift gently when idle
+  // Eye tracking via shared rAF loop: lerp pupils by 0.18 toward pointer; touch devices drift gently when idle
   useEffect(() => {
     if (!mascotReady) return;
     const host = mascotHostRef.current;
@@ -199,46 +222,16 @@ export function FooterSection() {
     const pupilRight = svg?.querySelector('#pupil-right') as SVGGElement | null;
     if (!svg || !pupilLeft || !pupilRight) return;
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const pointer = {
-      x: 0,
-      y: 0,
-      hasMoved: false,
-      isTouch: window.matchMedia('(pointer: coarse)').matches,
-      lastTime: performance.now(),
-    };
-
     let curLX = 0;
     let curLY = 0;
     let curRX = 0;
     let curRY = 0;
     let lastL = '';
     let lastR = '';
-    let rafId = 0;
 
-    const onPointerMove = (e: PointerEvent) => {
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
-      pointer.hasMoved = true;
-      pointer.isTouch = e.pointerType === 'touch';
-      pointer.lastTime = performance.now();
-    };
+    const unregister = registerMotionTask((frame) => {
+      if (frame.reduced) return;
 
-    const onPointerDown = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') {
-        pointer.x = e.clientX;
-        pointer.y = e.clientY;
-        pointer.hasMoved = true;
-        pointer.isTouch = true;
-        pointer.lastTime = performance.now();
-      }
-    };
-
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerdown', onPointerDown, { passive: true });
-
-    const tick = (now: number) => {
       const r = svg.getBoundingClientRect();
       const k = r.width / 220;
 
@@ -247,36 +240,37 @@ export function FooterSection() {
       let targetRX = 0;
       let targetRY = 0;
 
-      const idleTouch = pointer.isTouch && (!pointer.hasMoved || now - pointer.lastTime > 2600);
+      const idleTouch =
+        frame.isTouch && (!frame.hasPointer || frame.now - frame.lastPointerTime > 2600);
 
       if (idleTouch) {
-        const t = now / 1000;
+        const t = frame.now / 1000;
         const gx = Math.cos(t * 0.65) * 4.5;
         const gy = Math.sin(t * 0.45) * 2.8;
         targetLX = gx;
         targetLY = gy;
         targetRX = gx;
         targetRY = gy;
-      } else if (pointer.hasMoved && k > 0) {
-        const dxL = pointer.x - (r.left + 88 * k);
-        const dyL = pointer.y - (r.top + 100 * k);
+      } else if (frame.hasPointer && k > 0) {
+        const dxL = frame.pointerX - (r.left + 88 * k);
+        const dyL = frame.pointerY - (r.top + 100 * k);
         const lL = Math.hypot(dxL, dyL) || 1;
         const aL = Math.min(1, lL / 160) * 8;
         targetLX = (dxL / lL) * aL;
         targetLY = (dyL / lL) * aL;
 
-        const dxR = pointer.x - (r.left + 130 * k);
-        const dyR = pointer.y - (r.top + 100 * k);
+        const dxR = frame.pointerX - (r.left + 130 * k);
+        const dyR = frame.pointerY - (r.top + 100 * k);
         const lR = Math.hypot(dxR, dyR) || 1;
         const aR = Math.min(1, lR / 160) * 8;
         targetRX = (dxR / lR) * aR;
         targetRY = (dyR / lR) * aR;
       }
 
-      curLX += (targetLX - curLX) * 0.18;
-      curLY += (targetLY - curLY) * 0.18;
-      curRX += (targetRX - curRX) * 0.18;
-      curRY += (targetRY - curRY) * 0.18;
+      curLX = lerp(curLX, targetLX, 0.18);
+      curLY = lerp(curLY, targetLY, 0.18);
+      curRX = lerp(curRX, targetRX, 0.18);
+      curRY = lerp(curRY, targetRY, 0.18);
 
       const nextL = `translate(${curLX.toFixed(2)} ${curLY.toFixed(2)})`;
       const nextR = `translate(${curRX.toFixed(2)} ${curRY.toFixed(2)})`;
@@ -288,18 +282,78 @@ export function FooterSection() {
         pupilRight.setAttribute('transform', nextR);
         lastR = nextR;
       }
+    });
 
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-
-    return () => {
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.cancelAnimationFrame(rafId);
-    };
+    return unregister;
   }, [mascotReady]);
+
+  // Item 13: Footer scene sun rise (desktop & mobile) + desktop layer parallax by pointer x and scroll
+  useEffect(() => {
+    if (!sceneReady) return;
+    const footer = footerRef.current;
+    const host = sceneHostRef.current;
+    const svg = host?.querySelector('svg');
+    if (!footer || !svg) return;
+
+    const sun = svg.querySelector('#sun') as SVGGElement | null;
+    const hillsBack = svg.querySelector('#hills-back') as SVGGElement | null;
+    const hillsMid = svg.querySelector('#hills-mid') as SVGGElement | null;
+    const front = svg.querySelector('#front') as SVGGElement | null;
+    const sea = svg.querySelector('#sea') as SVGGElement | null;
+
+    let smoothPx = 0;
+    const lastTransforms = new Map<SVGGElement, string>();
+
+    const setLayerTransform = (el: SVGGElement | null, val: string) => {
+      if (!el) return;
+      if (lastTransforms.get(el) !== val) {
+        lastTransforms.set(el, val);
+        if (val) el.setAttribute('transform', val);
+        else el.removeAttribute('transform');
+      }
+    };
+
+    const unregister = registerMotionTask((frame) => {
+      if (frame.reduced) {
+        setLayerTransform(sun, '');
+        setLayerTransform(hillsBack, '');
+        setLayerTransform(hillsMid, '');
+        setLayerTransform(front, '');
+        setLayerTransform(sea, '');
+        return;
+      }
+
+      const rect = footer.getBoundingClientRect();
+      // Only update when near or inside viewport
+      if (rect.top > frame.viewportH + 120 || rect.bottom < -120) return;
+
+      const sunRiseY = computeFooterSunRise(rect.top, rect.height, frame.viewportH);
+
+      if (frame.mobile) {
+        setLayerTransform(sun, `translate(0 ${sunRiseY.toFixed(2)})`);
+        setLayerTransform(hillsBack, '');
+        setLayerTransform(hillsMid, '');
+        setLayerTransform(front, '');
+        setLayerTransform(sea, '');
+        return;
+      }
+
+      // Desktop horizontal shift combining pointer x and gentle scroll ratio
+      const pointerFactor = frame.hoverDevice && frame.hasPointer ? frame.nx : 0;
+      const scrollFactor = clamp((frame.viewportH - rect.top) / (frame.viewportH + rect.height), 0, 1) * 2 - 1;
+      const target = clamp(pointerFactor * 0.75 + scrollFactor * 0.25, -1, 1);
+      smoothPx = lerp(smoothPx, target, 0.08);
+      if (Math.abs(smoothPx) < 0.001) smoothPx = 0;
+
+      setLayerTransform(sun, `translate(${(smoothPx * -10).toFixed(2)} ${sunRiseY.toFixed(2)})`);
+      setLayerTransform(hillsBack, `translate(${(smoothPx * -6).toFixed(2)} 0)`);
+      setLayerTransform(hillsMid, `translate(${(smoothPx * 4).toFixed(2)} 0)`);
+      setLayerTransform(front, `translate(${(smoothPx * 10).toFixed(2)} 0)`);
+      setLayerTransform(sea, `translate(${(smoothPx * 14).toFixed(2)} 0)`);
+    });
+
+    return unregister;
+  }, [sceneReady]);
 
   return (
     <footer
@@ -309,22 +363,13 @@ export function FooterSection() {
       className="band relative w-full overflow-hidden bg-[#111111] px-[5vw] pt-[120px] pb-0 text-center text-[#F1F0EC]"
       style={{ clipPath: TORN_TOP_CLIP }}
     >
-      <h2
+      <SplitTitle
+        text="LET'S CONNECT"
+        ariaLabel="LET'S CONNECT"
+        trailingStar
         className="h font-wide font-black uppercase leading-[0.95] tracking-[-0.02em] text-[#F1F0EC]"
         style={{ fontSize: 'clamp(40px, 7.6vw, 112px)' }}
-      >
-        LET&apos;S{' '}
-        <span className="whitespace-nowrap">
-          CONNECT
-          <sup
-            aria-hidden="true"
-            className="ml-[0.04em] align-super font-sans text-[0.4em] leading-none"
-            style={{ color: 'var(--accent)' }}
-          >
-            ✦
-          </sup>
-        </span>
-      </h2>
+      />
 
       <p
         className="mt-4 font-hand text-[28px] font-bold leading-tight"
@@ -366,7 +411,10 @@ export function FooterSection() {
         )}
       </div>
 
-      <div className="footer-scene-wrap">
+      <div
+        className="footer-scene-wrap"
+        data-scene-paused={sceneInView ? 'false' : 'true'}
+      >
         <div ref={sceneHostRef} />
       </div>
 

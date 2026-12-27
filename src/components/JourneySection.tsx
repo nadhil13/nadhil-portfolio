@@ -11,7 +11,9 @@ import {
   sortBooksNewestFirst,
   type BookFace,
 } from '../lib/journeyBook';
+import { observeOnce } from '../lib/motionLoop';
 import { SafeImage } from './SafeImage';
+import { SplitTitle } from './SplitTitle';
 
 export interface FlatJourneyPhoto {
   image: string;
@@ -25,48 +27,70 @@ interface JourneySectionProps {
   isLightboxOpen?: boolean;
 }
 
-function BookCoverContent({ book }: { book: JourneyYear }) {
-  const count = book.photos.length;
-  return (
-    <div className="book-cover-surface" style={{ backgroundColor: book.color }}>
-      {/* Top row: paper tag "JOURNEY" + spark */}
-      <div className="flex items-start justify-between gap-2">
-        <span
-          className="inline-block bg-[#F1F0EC] px-[4.2cqw] py-[1.6cqw] font-mono text-[5.2cqw] font-bold uppercase tracking-[0.14em] text-[#111111] shadow-[0_2px_6px_rgba(0,0,0,0.2)]"
-          style={{ transform: 'rotate(-4deg)' }}
-        >
-          JOURNEY
-        </span>
-        <span
-          aria-hidden="true"
-          className="text-[11cqw] font-bold leading-none text-white/95"
-        >
-          ✦
-        </span>
-      </div>
+// COVER ART: one illustrated cover per year, drawn as inline SVG (200 x 272)
+interface CoverTheme {
+  title: string;
+  photo: [number, number, number, number];
+  fit: string;
+  tilt: number;
+  pattern: string;
+  stickers: Array<[keyof typeof STICKER, number, number, number, number]>;
+}
+const STICKER = { // each one is drawn around 0,0 and gets a white die-cut outline
+  bolt: '<path d="M4-17-11 3H-1L-4 17 11-4H1Z" fill="#FFD23F"/>',
+  helmet: '<path d="M-14 6a14 14 0 0 1 28 0Z" fill="#FFD23F"/><path d="M-18 6H18V10H-18Z" fill="#F2A900"/><path d="M-3-9H3V6H-3Z" fill="#fff"/>',
+  mic: '<path d="M-3 3H3L2 18H-2Z" fill="#111"/><circle cy="-5" r="9" fill="#9AA4B2"/><path d="M-9-5H9M0-14V4" stroke="#111" stroke-width="1.4"/>',
+  rocket: '<path d="M-7 8-13 15-4 12ZM7 8 13 15 4 12Z" fill="#E8392B"/><path d="M0-18C9-9 9 3 6 12H-6C-9 3-9-9 0-18Z" fill="#F1F0EC"/><circle cy="-4" r="4" fill="#2F5BEA"/><path d="M-3 12H3L0 19Z" fill="#FFD23F"/>',
+  spark: '<path d="M0-16Q2-2 16 0 2 2 0 16-2 2-16 0-2-2 0-16Z" fill="#FFD23F"/>',
+  chat: '<path d="M-16-12H16V8H-2L-9 16V8H-16Z" fill="#1F9D55"/><text class="cv-wide" y="3" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">AI</text>',
+  medal: '<path d="M-9-18H-1L3-2H-5ZM9-18H1L-3-2H5Z" fill="#E8392B"/><circle cy="6" r="11" fill="#FFD23F"/><text class="cv-wide" y="10.5" text-anchor="middle" font-size="13" font-weight="900" fill="#111">1</text>',
+  pi: '<rect x="-13" y="-13" width="26" height="26" rx="4" fill="#2F5BEA"/><path d="M-8-5H8M-4-5V8M4-5V5Q4 8 7 7" stroke="#fff" stroke-width="3" fill="none"/>',
+  gear: '<circle r="11" fill="none" stroke="#111" stroke-width="7" stroke-dasharray="5.760 5.76"/><circle r="10" fill="#111"/><circle r="4" fill="#F1F0EC"/>',
+  plane: '<path d="M-17 2 17-13 6 15-1 5Z" fill="#F1F0EC"/><path d="M-1 5 17-13-6 3-5 13Z" fill="#9AA4B2"/>',
+  globe: '<circle r="14" fill="#2F5BEA"/><path d="M-14 0H14M0-14V14M0-14Q-12 0 0 14M0-14Q12 0 0 14" stroke="#fff" stroke-width="1.6" fill="none"/>',
+  cap: '<path d="M-9 0V8Q0 14 9 8V0Z" fill="#333"/><path d="M0-10 18-2 0 6-18-2Z" fill="#111"/><path d="M14-1V9" stroke="#FFD23F" stroke-width="2.4"/>'
+};
+const COVER_THEME: Record<number, CoverTheme> = {
+  2026: { title: 'in the field, on the stage', photo: [58, 108, 88, 92], fit: 'xMidYMid', tilt: 4,
+    pattern: '<path d="M-6 6 6-6M-6 30 30-6M18 30 30 18" stroke="#fff" stroke-width="6"/>',
+    stickers: [['bolt', 168, 111, 1.15, 12], ['helmet', 38, 128, 1.1, -12], ['mic', 166, 196, 1.15, 18]] },
+  2025: { title: 'the Google chapter', photo: [58, 108, 88, 92], fit: 'xMidYMax', tilt: -4,
+    pattern: '<circle cx="8" cy="8" r="2.6" fill="#fff"/><circle cx="20" cy="20" r="2.6" fill="#fff"/>',
+    stickers: [['rocket', 168, 112, 1.1, 14], ['spark', 36, 130, 1.3, 0], ['chat', 164, 198, 1.1, -8]] },
+  2024: { title: 'olympiad season', photo: [44, 114, 112, 80], fit: 'xMidYMid', tilt: 3,
+    pattern: '<path d="M0 .5H24M.5 0V24" stroke="#fff" stroke-width="1.6"/>',
+    stickers: [['medal', 169, 114, 1.2, 10], ['pi', 32, 124, 1.2, -12], ['gear', 34, 206, 1.15, 0]] },
+  2023: { title: 'where it all began', photo: [44, 114, 112, 80], fit: 'xMidYMid', tilt: -3,
+    pattern: '<path d="M0 12q6-8 12 0t12 0" stroke="#fff" stroke-width="2" fill="none"/>',
+    stickers: [['plane', 168, 108, 1.15, -8], ['globe', 34, 126, 1.2, 0], ['cap', 164, 206, 1.2, 10]] }
+};
+let coverId = 0;
+function coverArt(book: JourneyYear) {
+  const t = COVER_THEME[book.year] || COVER_THEME[2025], id = 'cv' + (++coverId);
+  const [x, y, w, h] = t.photo, n = book.photos.length, cx = x + w / 2, cy = y + h / 2;
+  const src = book.cover || book.photos[0].image;
+  const stickers = t.stickers.map(([k, a, b, s, r]) =>
+    `<g transform="translate(${a} ${b}) rotate(${r}) scale(${s})"><g class="cv-sticker" filter="url(#${id}c)">${STICKER[k]}</g></g>`).join('');
+  return `<svg class="cover-art" viewBox="0 0 200 272" preserveAspectRatio="none" aria-hidden="true">
+  <defs><pattern id="${id}p" width="24" height="24" patternUnits="userSpaceOnUse">${t.pattern}</pattern>
+  <linearGradient id="${id}s"><stop offset="0" stop-opacity=".34"/><stop offset=".08" stop-opacity="0"/><stop offset=".1" stop-color="#fff" stop-opacity=".28"/><stop offset=".15" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <filter id="${id}c" x="-40%" y="-40%" width="180%" height="180%"><feMorphology in="SourceAlpha" operator="dilate" radius="2"/><feFlood flood-color="#fff"/><feComposite in2="SourceAlpha" operator="over" result="f"/><feMorphology in="SourceAlpha" operator="dilate" radius="2" result="o"/><feComposite in="f" in2="o" operator="in" result="w"/><feMerge><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <rect width="200" height="272" fill="${book.color}"/><rect width="200" height="272" fill="url(#${id}p)" opacity=".17"/>
+  <g transform="rotate(-4 50 22)"><rect x="24" y="13" width="66" height="17" fill="#F1F0EC"/><text class="cv-wide" x="57" y="25.5" text-anchor="middle" font-size="10" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#111">JOURNEY</text></g>
+  <text class="cv-wide" x="24" y="83" font-size="54" textLength="156" lengthAdjust="spacingAndGlyphs" fill="#111" transform="translate(3 3)">${book.year}</text>
+  <text class="cv-wide" x="24" y="83" font-size="54" textLength="156" lengthAdjust="spacingAndGlyphs" fill="#fff">${book.year}</text>
+  <g transform="rotate(${t.tilt} ${cx} ${cy})"><rect x="${x - 4}" y="${y - 2}" width="${w + 12}" height="${h + 27}" fill="#000" opacity=".28"/><rect x="${x - 6}" y="${y - 6}" width="${w + 12}" height="${h + 27}" fill="#fff"/>
+  <image href="${src}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${t.fit} slice"/>
+  <text class="cv-hand" x="${cx}" y="${y + h + 15}" text-anchor="middle" font-size="15" fill="#111">${n} moment${n > 1 ? 's' : ''}</text>
+  <rect x="${cx - 19}" y="${y - 13}" width="38" height="13" fill="#FFD23F" opacity=".88" transform="rotate(-3 ${cx} ${y - 6})"/></g>
+  ${stickers}
+  <g transform="rotate(-2 108 248)"><rect x="26" y="236" width="160" height="23" fill="#111"/><text class="cv-hand" x="106" y="252.5" text-anchor="middle" font-size="17" fill="#fff">${t.title}</text></g>
+  <rect width="200" height="272" fill="url(#${id}s)"/></svg>`;
+}
 
-      {/* Huge year */}
-      <div className="book-cover-year my-auto py-[2cqw]">{book.year}</div>
-
-      {/* Tilted polaroid of cover photo */}
-      <div
-        className="mx-auto w-[72cqw] bg-white p-[2.6cqw] pb-[5.5cqw] shadow-[0_10px_20px_-6px_rgba(0,0,0,0.38)]"
-        style={{ transform: 'rotate(3deg)' }}
-      >
-        <div className="aspect-[4/3] w-full overflow-hidden bg-[#111111]/10">
-          <SafeImage
-            src={book.cover}
-            alt={`${book.year} scrapbook cover`}
-            fallbackLabel={String(book.year)}
-            className="h-full w-full object-cover"
-          />
-        </div>
-        <p className="mt-[2cqw] text-center font-hand text-[8.2cqw] font-bold leading-none text-[#111111]">
-          {count} {count === 1 ? 'moment' : 'moments'}
-        </p>
-      </div>
-    </div>
-  );
+function BookCoverContent({ book, className = 'absolute inset-0 overflow-hidden rounded-[inherit]' }: { book: JourneyYear; className?: string }) {
+  const html = useMemo(() => coverArt(book), [book]);
+  return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 export function JourneySection({ onOpenPhoto, isLightboxOpen = false }: JourneySectionProps) {
@@ -75,11 +99,22 @@ export function JourneySection({ onOpenPhoto, isLightboxOpen = false }: JourneyS
   const [spread, setSpread] = useState(0);
   const [ratios, setRatios] = useState<Record<string, number>>({});
   const [pageWidth, setPageWidth] = useState(340);
+  const [shelfEntered, setShelfEntered] = useState(false);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const shelfRef = useRef<HTMLDivElement | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
   const touchStartXRef = useRef<number | null>(null);
   const openTimerRef = useRef<number | null>(null);
+
+  // Item 12: Drop books onto the shelf one by one (90ms apart)
+  useEffect(() => {
+    if (openYear !== null) return;
+    return observeOnce(shelfRef.current, () => setShelfEntered(true), {
+      threshold: 0.15,
+      rootMargin: '0px 0px -30px 0px',
+    });
+  }, [openYear]);
 
   const activeBook = useMemo(
     () => (openYear !== null ? books.find((b) => b.year === openYear) ?? null : null),
@@ -446,12 +481,11 @@ export function JourneySection({ onOpenPhoto, isLightboxOpen = false }: JourneyS
     >
       {/* Centered Header */}
       <div className="mb-14 text-center">
-        <h2
+        <SplitTitle
+          text="THE JOURNEY"
           className="h font-wide font-black uppercase leading-[0.9] tracking-[-0.03em] text-[#111111]"
           style={{ fontSize: 'clamp(40px, 6vw, 88px)' }}
-        >
-          THE JOURNEY
-        </h2>
+        />
         <p
           className="mt-3 font-hand text-[26px] font-bold leading-none md:text-[32px]"
           style={{ color: 'var(--accent)' }}
@@ -462,11 +496,18 @@ export function JourneySection({ onOpenPhoto, isLightboxOpen = false }: JourneyS
 
       {/* SHELF VIEW */}
       {!activeBook ? (
-        <div className="mx-auto flex max-w-[960px] flex-wrap items-end justify-center gap-x-10 gap-y-14 pt-4 sm:gap-x-12">
-          {books.map((book) => {
+        <div
+          ref={shelfRef}
+          className={`journey-shelf mx-auto flex max-w-[960px] flex-wrap items-end justify-center gap-x-10 gap-y-14 pt-4 sm:gap-x-12${shelfEntered ? ' is-in' : ''}`}
+        >
+          {books.map((book, bookIdx) => {
             const count = book.photos.length;
             return (
-              <div key={book.year} className="shelf-book-slot">
+              <div
+                key={book.year}
+                className="shelf-book-slot"
+                style={{ '--book-delay': `${Math.min(bookIdx, 7) * 90}ms` } as CSSProperties}
+              >
                 <button
                   type="button"
                   onClick={() => openBook(book.year)}
@@ -481,9 +522,7 @@ export function JourneySection({ onOpenPhoto, isLightboxOpen = false }: JourneyS
                       style={{ backgroundColor: book.color }}
                     />
                     {/* Front cover */}
-                    <div className="shelf-book-face">
-                      <BookCoverContent book={book} />
-                    </div>
+                    <BookCoverContent book={book} className="shelf-book-face" />
                   </div>
                 </button>
 

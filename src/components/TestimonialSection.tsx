@@ -1,12 +1,24 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { testimonial } from '../lib/portfolioData';
+import { observeOnce } from '../lib/motionLoop';
 
 export function TestimonialSection() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [entered, setEntered] = useState(false);
+
+  useEffect(() => {
+    return observeOnce(sectionRef.current, () => setEntered(true), {
+      threshold: 0.2,
+    });
+  }, []);
+
   if (!testimonial.quote || !testimonial.quote.trim()) {
     return null;
   }
 
   return (
     <section
+      ref={sectionRef}
       id="testimonial"
       aria-label="Testimonial"
       className="sec relative mx-auto max-w-[1360px] px-[4vw] py-[70px]"
@@ -21,13 +33,18 @@ export function TestimonialSection() {
         {/* Top tape strip: 110x28, accent mixed 45% with white, rotate 2deg */}
         <span
           aria-hidden="true"
-          style={{
-            width: '110px',
-            height: '28px',
-            backgroundColor: 'color-mix(in srgb, var(--accent) 45%, #ffffff)',
-            transform: 'translateX(-50%) rotate(2deg)',
-          }}
-          className="pointer-events-none absolute -top-3.5 left-1/2 block shadow-[0_3px_8px_rgba(0,0,0,0.12)]"
+          data-sticker="true"
+          style={
+            {
+              width: '110px',
+              height: '28px',
+              backgroundColor: 'color-mix(in srgb, var(--accent) 45%, #ffffff)',
+              '--sticker-tx': '-50%',
+              '--sticker-rot': '2deg',
+              '--sticker-delay': '100ms',
+            } as CSSProperties
+          }
+          className={`pointer-events-none absolute -top-3.5 left-1/2 block shadow-[0_3px_8px_rgba(0,0,0,0.12)]${entered ? ' is-in' : ''}`}
         />
 
         <blockquote

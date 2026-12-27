@@ -1,6 +1,9 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { products, projects, type ProjectItem } from '../lib/portfolioData';
+import { computeFolderCoverScale } from '../lib/motion';
+import { isReducedMotion, observeOnce, registerMotionTask } from '../lib/motionLoop';
 import { SafeImage } from './SafeImage';
+import { SplitTitle } from './SplitTitle';
 
 interface ProjectsSectionProps {
   onOpenProject: (project: ProjectItem) => void;
@@ -13,6 +16,78 @@ function getAspectRatio(ratio: string): string {
 }
 
 export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
+  const folderRefs = useRef<(HTMLElement | null)[]>([]);
+  const panelRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [enteredMap, setEnteredMap] = useState<Record<number, boolean>>({});
+
+  // Item 8: Desktop-only sticky folder cover scaling & darkening (tab stays readable)
+  useEffect(() => {
+    let lastSig = '';
+    const unregister = registerMotionTask((frame) => {
+      if (frame.reduced || frame.mobile) {
+        if (lastSig !== 'reset') {
+          lastSig = 'reset';
+          for (let i = 0; i < projects.length; i++) {
+            const fEl = folderRefs.current[i];
+            const pEl = panelRefs.current[i];
+            if (fEl) fEl.style.transform = '';
+            if (pEl) pEl.style.filter = '';
+          }
+        }
+        return;
+      }
+
+      const tops = projects.map((_, i) => folderRefs.current[i]?.getBoundingClientRect().top ?? 0);
+      const sig = tops.map((t) => Math.round(t)).join(',');
+      if (sig === lastSig) return;
+      lastSig = sig;
+
+      for (let i = 0; i < projects.length; i++) {
+        const stickyTopI = 84 + i * 46;
+        let coveredCount = 0;
+        for (let j = i + 1; j < projects.length; j++) {
+          const stickyTopJ = 84 + j * 46;
+          // Folder j starts sliding over folder i once j approaches its sticky rest position
+          if (tops[j] <= stickyTopJ + 120 && tops[i] <= stickyTopI + 4) {
+            coveredCount += 1;
+          }
+        }
+        const { scale, brightness } = computeFolderCoverScale(coveredCount);
+        const fEl = folderRefs.current[i];
+        const pEl = panelRefs.current[i];
+        if (fEl) {
+          fEl.style.transform = scale < 1 ? `scale(${scale})` : '';
+        }
+        if (pEl) {
+          pEl.style.filter = brightness < 1 ? `brightness(${brightness})` : '';
+        }
+      }
+    });
+
+    return unregister;
+  }, []);
+
+  // Per-folder photo & tape entry reveal
+  useEffect(() => {
+    if (isReducedMotion()) {
+      const all: Record<number, boolean> = {};
+      projects.forEach((_, idx) => {
+        all[idx] = true;
+      });
+      setEnteredMap(all);
+      return;
+    }
+
+    const cleanups = projects.map((_, idx) =>
+      observeOnce(
+        folderRefs.current[idx],
+        () => setEnteredMap((prev) => (prev[idx] ? prev : { ...prev, [idx]: true })),
+        { threshold: 0.16, rootMargin: '0px 0px -30px 0px' }
+      )
+    );
+    return () => cleanups.forEach((fn) => fn());
+  }, []);
+
   return (
     <section
       id="projects"
@@ -21,12 +96,11 @@ export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
       {/* Section Header */}
       <div className="mb-16 flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
-          <h2
+          <SplitTitle
+            text="PROJECTS"
             className="h font-wide font-black uppercase leading-[0.9] tracking-[-0.03em] text-[#111111]"
             style={{ fontSize: 'clamp(44px, 6.2vw, 92px)' }}
-          >
-            PROJECTS
-          </h2>
+          />
           <span
             className="-rotate-3 font-hand text-[26px] font-bold leading-none md:text-[32px]"
             style={{ color: 'var(--accent)' }}
@@ -43,6 +117,7 @@ export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
           const topOffset = 84 + index * 46;
           const tabLeft = index * 170;
           const aspectRatio = getAspectRatio(project.image_ratio);
+          const isEntered = Boolean(enteredMap[index]);
 
           const folderStyle: CSSProperties = {
             top: `${topOffset}px`,
@@ -55,6 +130,9 @@ export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
           return (
             <article
               key={project.title}
+              ref={(el) => {
+                folderRefs.current[index] = el;
+              }}
               id={project.show_products ? 'products' : undefined}
               style={folderStyle}
               className="folder relative"
@@ -71,7 +149,12 @@ export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
               </div>
 
               {/* Folder Panel */}
-              <div className="folder-panel">
+              <div
+                ref={(el) => {
+                  panelRefs.current[index] = el;
+                }}
+                className="folder-panel"
+              >
                 {/* LEFT COLUMN: Meta, Title, Tagline, Bullets, Link */}
                 <div className="flex min-w-0 flex-col items-start">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] opacity-85">
@@ -160,14 +243,37 @@ export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
                       type="button"
                       onClick={() => onOpenProject(project)}
                       aria-label={`Open full preview of ${project.title}`}
-                      style={{
-                        transform: `rotate(${project.tilt}deg)`,
-                      }}
-                      className="shot-frame shot block w-full cursor-pointer p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-6 focus-visible:outline-white"
+                      style={
+                        {
+                          '--tilt': `${project.tilt}deg`,
+                          transform: `rotate(${project.tilt}deg)`,
+                        } as CSSProperties
+                      }
+                      className={`shot-frame shot block w-full cursor-pointer p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-6 focus-visible:outline-white${isEntered ? ' is-in' : ''}`}
                     >
                       {/* Two translucent tape strips crossing top corners at ±38deg */}
-                      <span aria-hidden="true" className="tape-strip tape-left" />
-                      <span aria-hidden="true" className="tape-strip tape-right" />
+                      <span
+                        aria-hidden="true"
+                        data-sticker="true"
+                        style={
+                          {
+                            '--sticker-rot': '-38deg',
+                            '--sticker-delay': '180ms',
+                          } as CSSProperties
+                        }
+                        className={`tape-strip tape-left${isEntered ? ' is-in' : ''}`}
+                      />
+                      <span
+                        aria-hidden="true"
+                        data-sticker="true"
+                        style={
+                          {
+                            '--sticker-rot': '38deg',
+                            '--sticker-delay': '240ms',
+                          } as CSSProperties
+                        }
+                        className={`tape-strip tape-right${isEntered ? ' is-in' : ''}`}
+                      />
 
                       {project.image ? (
                         <div

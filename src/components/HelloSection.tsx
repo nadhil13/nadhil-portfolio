@@ -1,14 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { getUniqueTools, profile, toolColors, toolLetters, toolLogos } from '../lib/portfolioData';
+import { computeWordOpacity } from '../lib/motion';
+import { observeOnce, registerMotionTask } from '../lib/motionLoop';
+import { SplitTitle } from './SplitTitle';
 
 export function HelloSection() {
   const uniqueTools = useMemo(() => getUniqueTools(), []);
+  const introWords = useMemo(() => profile.intro_1.split(/\s+/).filter(Boolean), []);
   const portraitWrapRef = useRef<HTMLElement | null>(null);
   const sigContainerRef = useRef<HTMLDivElement | null>(null);
   const sigTextRef = useRef<HTMLSpanElement | null>(null);
+  const introRef = useRef<HTMLParagraphElement | null>(null);
+  const wordRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const tagsRef = useRef<HTMLDivElement | null>(null);
 
   const [bubbleTick, setBubbleTick] = useState(0);
   const [showBubble, setShowBubble] = useState(false);
+  const [tagsEntered, setTagsEntered] = useState(false);
   const hasAutoPoppedRef = useRef(false);
   const bubbleTimerRef = useRef<number | null>(null);
   const [sigCompact, setSigCompact] = useState(false);
@@ -67,6 +75,49 @@ export function HelloSection() {
       ro.disconnect();
       window.removeEventListener('resize', checkFit);
     };
+  }, []);
+
+  // Item 6: Scroll-lit word-by-word reveal for intro_1 (desktop >760px only)
+  useEffect(() => {
+    const para = introRef.current;
+    if (!para) return;
+    let lastSig = '';
+
+    const unregister = registerMotionTask((frame) => {
+      const total = introWords.length;
+      if (frame.reduced || frame.mobile) {
+        if (lastSig !== 'full') {
+          lastSig = 'full';
+          for (let i = 0; i < total; i++) {
+            const el = wordRefs.current[i];
+            if (el) el.style.opacity = '1';
+          }
+        }
+        return;
+      }
+
+      const rect = para.getBoundingClientRect();
+      const sig = `${Math.round(rect.top)}:${frame.viewportH}`;
+      if (sig === lastSig) return;
+      lastSig = sig;
+
+      for (let i = 0; i < total; i++) {
+        const el = wordRefs.current[i];
+        if (!el) continue;
+        const op = computeWordOpacity(i, total, rect.top, frame.viewportH);
+        el.style.opacity = op.toFixed(3);
+      }
+    });
+
+    return unregister;
+  }, [introWords]);
+
+  // Item 7: Tag rows sticker pop-in reveal
+  useEffect(() => {
+    return observeOnce(tagsRef.current, () => setTagsEntered(true), {
+      threshold: 0.15,
+      rootMargin: '0px 0px -20px 0px',
+    });
   }, []);
 
   const tagRows = [
@@ -130,12 +181,11 @@ export function HelloSection() {
 
         {/* COLUMN 2 — HELLO + SIGNATURE + INTRO + EDUCATION */}
         <div className="min-w-0">
-          <h2
+          <SplitTitle
+            text="HELLO"
             className="h font-wide font-black leading-[0.9] tracking-[-0.03em] text-[#111111] uppercase"
             style={{ fontSize: 'clamp(56px, 6.4vw, 96px)' }}
-          >
-            HELLO
-          </h2>
+          />
 
           {/* Curved arrow + self-writing signature */}
           <div
@@ -179,7 +229,23 @@ export function HelloSection() {
           <p className="mt-6 text-[16px] font-bold leading-snug text-[#111111] md:text-[17px]">
             {profile.greeting}
           </p>
-          <p className="mt-3 text-[14px] leading-[1.68] text-[#52514C]">{profile.intro_1}</p>
+          <p
+            ref={introRef}
+            className="mt-3 text-[14px] leading-[1.68] text-[#52514C]"
+          >
+            {introWords.map((word, idx) => (
+              <span
+                key={`${idx}-${word}`}
+                ref={(el) => {
+                  wordRefs.current[idx] = el;
+                }}
+                className="hello-word"
+              >
+                {word}
+                {idx < introWords.length - 1 ? ' ' : ''}
+              </span>
+            ))}
+          </p>
           <p className="mt-3 text-[14px] leading-[1.68] text-[#52514C]">{profile.intro_2}</p>
 
           {/* Education */}
@@ -288,7 +354,10 @@ export function HelloSection() {
       </div>
 
       {/* BELOW THE GRID: dashed rule + alternately rotated white sticker tags */}
-      <div className="mt-14 space-y-5 border-t border-dashed border-[#111111]/30 pt-9">
+      <div
+        ref={tagsRef}
+        className="mt-14 space-y-5 border-t border-dashed border-[#111111]/30 pt-9"
+      >
         {tagRows.map((row, rowIdx) => (
           <div
             key={row.label}
@@ -300,11 +369,18 @@ export function HelloSection() {
             <div className="flex flex-wrap gap-2.5">
               {row.items.map((item, idx) => {
                 const rot = (rowIdx + idx) % 2 === 0 ? '-1.5deg' : '1deg';
+                const delay = Math.min(idx, 7) * 40;
                 return (
                   <span
                     key={item}
-                    style={{ transform: `rotate(${rot})` }}
-                    className="inline-block border border-[#111111]/12 bg-white px-3.5 py-1.5 text-[13px] font-medium text-[#111111] shadow-[0_4px_12px_rgba(0,0,0,0.06)] transition-transform duration-150 hover:rotate-0 hover:-translate-y-0.5"
+                    data-sticker="true"
+                    style={
+                      {
+                        '--sticker-rot': rot,
+                        '--sticker-delay': `${delay}ms`,
+                      } as CSSProperties
+                    }
+                    className={`sticker-hover-reset inline-block border border-[#111111]/12 bg-white px-3.5 py-1.5 text-[13px] font-medium text-[#111111] shadow-[0_4px_12px_rgba(0,0,0,0.06)]${tagsEntered ? ' is-in' : ''}`}
                   >
                     {item}
                   </span>

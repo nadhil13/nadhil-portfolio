@@ -1,14 +1,59 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { skillSections, toolColors, toolLetters, toolLogos } from '../lib/portfolioData';
+import { isReducedMotion, observeOnce } from '../lib/motionLoop';
+import { SplitTitle } from './SplitTitle';
 
 const SHEET_ROTATIONS = ['-1deg', '1.2deg', '0.8deg', '-1deg', '-0.35deg'];
 const TAPE_ROTATIONS = ['-2deg', '1.8deg', '-1.4deg', '2.2deg', '-1deg'];
 
 export function SkillsSection() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const sheetRefs = useRef<(HTMLElement | null)[]>([]);
+  const [inView, setInView] = useState(false);
+  const [enteredSheets, setEnteredSheets] = useState<Record<number, boolean>>({});
+
+  // Item 10: Pause walking crew animations when section is off-screen (all viewports)
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        setInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { threshold: 0.01, rootMargin: '80px 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (isReducedMotion()) {
+      const all: Record<number, boolean> = {};
+      skillSections.forEach((_, i) => {
+        all[i] = true;
+      });
+      setEnteredSheets(all);
+      return;
+    }
+    const cleanups = skillSections.map((_, idx) =>
+      observeOnce(
+        sheetRefs.current[idx],
+        () => setEnteredSheets((prev) => (prev[idx] ? prev : { ...prev, [idx]: true })),
+        { threshold: 0.12, rootMargin: '0px 0px -30px 0px' }
+      )
+    );
+    return () => cleanups.forEach((fn) => fn());
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       id="skills"
-      className="sec relative mx-auto max-w-[1360px] px-[4vw] pt-[110px] pb-[90px]"
+      data-crew-paused={inView ? 'false' : 'true'}
+      className={`sec relative mx-auto max-w-[1360px] px-[4vw] pt-[110px] pb-[90px]${inView ? '' : ' skills-paused'}`}
     >
       {/* Hidden SVG filter for fuzzy crew sticker outline */}
       <svg
@@ -42,12 +87,11 @@ export function SkillsSection() {
 
       {/* Section Header */}
       <div className="mb-14 flex flex-wrap items-baseline gap-x-5 gap-y-2">
-        <h2
+        <SplitTitle
+          text="SKILLS"
           className="h font-wide font-black uppercase leading-[0.9] tracking-[-0.03em] text-[#111111]"
           style={{ fontSize: 'clamp(44px, 6.2vw, 92px)' }}
-        >
-          SKILLS
-        </h2>
+        />
         <span
           className="-rotate-3 font-hand text-[26px] font-bold leading-none md:text-[32px]"
           style={{ color: 'var(--accent)' }}
@@ -63,21 +107,30 @@ export function SkillsSection() {
           const rotation = SHEET_ROTATIONS[sheetIdx] ?? '0deg';
           const tapeRotation = TAPE_ROTATIONS[sheetIdx] ?? '0deg';
           const isWide = Boolean(section.wide);
+          const isSheetIn = Boolean(enteredSheets[sheetIdx]);
 
           return (
             <article
               key={section.role}
-              className={`skill-sheet ${isWide ? 'skill-sheet-wide' : ''}`}
+              ref={(el) => {
+                sheetRefs.current[sheetIdx] = el;
+              }}
+              className={`skill-sheet${isWide ? ' skill-sheet-wide' : ''}${isSheetIn ? ' is-in' : ''}`}
               style={{ transform: `rotate(${rotation})` }}
             >
               {/* Centered top tape strip */}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-3 left-1/2 z-10 h-[26px] w-[108px] shadow-[0_2px_6px_rgba(0,0,0,0.12)]"
-                style={{
-                  backgroundColor: 'rgba(225, 222, 214, 0.84)',
-                  transform: `translateX(-50%) rotate(${tapeRotation})`,
-                }}
+                data-sticker="true"
+                className={`pointer-events-none absolute -top-3 left-1/2 z-10 h-[26px] w-[108px] shadow-[0_2px_6px_rgba(0,0,0,0.12)]${isSheetIn ? ' is-in' : ''}`}
+                style={
+                  {
+                    backgroundColor: 'rgba(225, 222, 214, 0.84)',
+                    '--sticker-tx': '-50%',
+                    '--sticker-rot': tapeRotation,
+                    '--sticker-delay': '80ms',
+                  } as CSSProperties
+                }
               />
 
               {/* Sheet Head */}
@@ -148,6 +201,7 @@ export function SkillsSection() {
                                 {
                                   '--crew-color': color,
                                   '--crew-delay': delay,
+                                  '--crew-enter-delay': `${Math.min(toolIdx, 7) * 60}ms`,
                                 } as CSSProperties
                               }
                             >
@@ -231,8 +285,19 @@ export function SkillsSection() {
                   {/* Soft Skills Chips */}
                   {section.soft_skills && section.soft_skills.length > 0 && (
                     <div className="flex flex-wrap gap-2 pt-1">
-                      {section.soft_skills.map((chip) => (
-                        <span key={chip} title={chip} className="soft-chip">
+                      {section.soft_skills.map((chip, chipIdx) => (
+                        <span
+                          key={chip}
+                          title={chip}
+                          data-sticker="true"
+                          style={
+                            {
+                              '--sticker-rot': chipIdx % 2 === 0 ? '-1.2deg' : '0deg',
+                              '--sticker-delay': `${Math.min(chipIdx, 7) * 40}ms`,
+                            } as CSSProperties
+                          }
+                          className={`soft-chip sticker-hover-reset${isSheetIn ? ' is-in' : ''}`}
+                        >
                           {chip}
                         </span>
                       ))}
