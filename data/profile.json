@@ -2,10 +2,10 @@
   "full_name": "Muhammad Nadhil Arsy Al-Wafi",
   "nickname": "Nadhil",
   "greeting": "Hi, I'm Nadhil! Final-year Informatics Engineering student.",
-  "intro_1": "I build web platforms, machine-learning apps and tools that replace manual work. My latest is PERFORMA ITPLN, a KPI platform with its own REST API, database and 71 automated tests, covering 29 indicators and 22 work units at my university.",
+  "intro_1": "I build web platforms, machine-learning apps and tools that replace manual work. My latest is PERFORMA ITPLN, a KPI platform with its own REST API, database and 71 automated tests, covering 30 indicators and 22 work units at my university.",
   "intro_2": "I'm also a laboratory assistant at the Software Architecture & Quality Lab, a Google Student Ambassador graduate, and a national olympiad medalist. I'm available for a software, data / AI, QA or product internship from January 2027, and ready to work on site in Jakarta.",
   "city": "Padang, Indonesia",
-  "email": "nadhil564@gmail.com",
+  "email": "nadhilarsy@gmail.com",
   "photo": "/me.webp",
   "education": [
     {
