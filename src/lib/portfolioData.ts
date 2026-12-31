@@ -101,6 +101,7 @@ export interface ServiceItem {
   button_url: string;
   tags: string[];
   color: string;
+  cutout: string;
 }
 
 export interface HardSkill {

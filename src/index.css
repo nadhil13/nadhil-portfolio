@@ -477,72 +477,407 @@
   }
 }
 
-/* Cutting mat & fanned cards (#services) */
-.cutting-mat {
+/* Services (#services): a notice with tear-off strips on a torn sheet of coloured paper */
+.svc-stage {
+  --px: 0;
+  --py: 0;
   position: relative;
-  border-radius: 22px;
-  padding: 70px 20px 34px;
-  border: 10px solid #1A402C;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.13) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.13) 1px, transparent 1px),
-    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    radial-gradient(circle at 50% 45%, #2F6B4C 0%, #1D4A33 100%);
-  background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px, 100% 100%;
-  box-shadow: 0 24px 60px -24px rgba(17, 17, 17, 0.38);
-  overflow: hidden;
+  touch-action: pan-y;
 }
 
-.cutting-mat-inner-border {
+.svc-back {
   position: absolute;
-  inset: 30px;
-  border: 1.5px dashed rgba(255, 255, 255, 0.34);
-  border-radius: 14px;
-  pointer-events: none;
+  inset: -30px -26px 34px -26px;
+  transform: rotate(-1.5deg);
+  translate: calc(var(--px) * -7px) calc(var(--py) * -5px);
+  transition: translate 0.7s var(--ease-out);
+  filter: drop-shadow(0 14px 22px rgba(17, 17, 17, 0.2));
 }
 
-.mat-note {
+.svc-back > span {
   position: absolute;
-  font-family: var(--font-hand);
-  font-size: 21px;
+  inset: 0;
+}
+
+.svc-back-fibre { background: #ffffff; }
+.svc-back-paper { background: var(--svc); transition: background-color 0.6s ease 0.12s; }
+
+.svc-pad { position: relative; }
+
+.svc-shadow {
+  position: absolute;
+  inset: 24px 10px 20px;
+  box-shadow: 0 22px 44px -8px rgba(17, 17, 17, 0.42);
+}
+
+/* All sheets share one cell, so the notice keeps its height whichever one is on top */
+.svc-pages { position: relative; display: grid; }
+
+.svc-page {
+  grid-area: 1 / 1;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1.08fr;
+  gap: 34px;
+  min-width: 0;
+  isolation: isolate;
+}
+
+.svc-page[data-active="false"] { visibility: hidden; }
+.svc-paper { position: absolute; inset: 0; z-index: -1; background: #ffffff; }
+
+.svc-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 46px 0 44px 50px;
+}
+
+.svc-head {
+  display: flex;
+  width: 100%;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 10px;
+  border-bottom: 2.5px solid #111111;
+}
+
+.svc-title {
+  margin-top: 24px;
+  font-weight: 900;
+  font-size: clamp(27px, 3.3vw, 48px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+/* Highlighter stroke behind the number */
+.svc-stat {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  font-family: var(--font-wide);
+  font-weight: 900;
+  font-size: clamp(22px, 2.1vw, 30px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.svc-stat::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 34% -10px -4% -8px;
+  background: color-mix(in srgb, var(--svc) 34%, #ffffff);
+  clip-path: polygon(0 18%, 34% 6%, 70% 14%, 100% 0, 98% 82%, 62% 94%, 30% 86%, 1.5% 100%);
+  transform-origin: left center;
+}
+
+.svc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.svc-tags li {
+  padding: 5px 10px;
+  border: 1.5px solid #111111;
+  font-size: 12.5px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.88);
-  pointer-events: none;
-  z-index: 2;
+  line-height: 1.2;
 }
 
-.fcard {
+.svc-tags li:nth-child(odd) { transform: rotate(-1.4deg); }
+.svc-tags li:nth-child(even) { transform: rotate(1.1deg); }
+
+.svc-media { position: relative; min-width: 0; min-height: 440px; }
+
+.svc-photo-move {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(330px, 86vw);
-  border-radius: 20px;
-  background-color: #ffffff;
-  color: #111111;
-  transition: transform 0.6s var(--ease);
+  left: 2%;
+  top: 58px;
+  width: 78%;
+  translate: calc(var(--px) * 5px) calc(var(--py) * 4px);
+  transition: translate 0.6s var(--ease-out);
 }
 
-.fcard-empty-grid {
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.14) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.14) 1px, transparent 1px);
-  background-size: 18px 18px;
+.svc-photo {
+  position: relative;
+  border: 6px solid #ffffff;
+  background: #ffffff;
+  transform: rotate(-2.4deg);
+  box-shadow: 0 16px 32px -10px rgba(17, 17, 17, 0.42);
 }
+
+.svc-page:nth-child(even) .svc-photo { transform: rotate(1.8deg); }
+
+/* The sheet hides everything below its lower edge, so the cutout can pop up from behind it */
+.svc-cutout {
+  position: absolute;
+  right: 10px;
+  bottom: 0;
+  width: 56%;
+  height: 90%;
+  pointer-events: none;
+  clip-path: inset(-20% -20% 0 -20%);
+}
+
+.svc-cutout img {
+  position: absolute;
+  right: 0;
+  bottom: -12px;
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  object-position: right bottom;
+  filter: drop-shadow(0 8px 12px rgba(17, 17, 17, 0.26));
+  translate: calc(var(--px) * 11px) 0;
+  transition: translate 0.6s var(--ease-out);
+}
+
+/* Strips */
+.svc-tabs { position: relative; z-index: 2; perspective: 900px; }
+
+.svc-cutline {
+  position: absolute;
+  inset: -1px 0 auto;
+  z-index: 4;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, #111111 0 8px, transparent 8px 15px);
+  opacity: 0.55;
+}
+
+.svc-scissors {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: -16px;
+  width: 25%;
+  padding-left: 14px;
+  pointer-events: none;
+  transform: translateX(calc(var(--at) * 100%));
+  transition: transform 0.5s var(--ease);
+}
+
+.svc-scissors svg { width: 42px; height: 31px; }
+.svc-blade-a, .svc-blade-b { transform-origin: 25px 16px; }
+
+.svc-tablist { display: grid; grid-template-columns: repeat(4, 1fr); }
+.svc-slot { position: relative; min-width: 0; }
+
+.svc-stub {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 19px;
+  background: #ffffff;
+}
+
+.svc-tab {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 92px;
+  cursor: pointer;
+  text-align: left;
+  transform-origin: 12% 0;
+  transition: transform 0.5s var(--ease-pop);
+}
+
+.svc-tab-paper {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px 10px;
+  background: #ffffff;
+  color: #111111;
+  transform-origin: 50% 0;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.svc-slot + .svc-slot .svc-tab[aria-selected="false"] .svc-tab-paper {
+  background-image: repeating-linear-gradient(180deg, rgba(17, 17, 17, 0.42) 0 6px, transparent 6px 12px);
+  background-size: 1.5px 100%;
+  background-repeat: no-repeat;
+}
+
+.svc-tab-num {
+  flex: none;
+  font-family: var(--font-hand);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--svc-ink);
+}
+
+.svc-tab-name {
+  min-width: 0;
+  font-family: var(--font-wide);
+  font-weight: 800;
+  font-size: clamp(11.5px, 1.08vw, 15px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.svc-tab[aria-selected="true"] {
+  transform: translateY(20px) rotate(var(--tilt));
+  transition: transform 0.55s var(--ease-pop) 0.18s;
+}
+
+.svc-tab[aria-selected="true"] .svc-tab-paper {
+  background-color: #111111;
+  color: #ffffff;
+  transition-delay: 0.14s;
+}
+
+.svc-tab[aria-selected="true"] .svc-tab-num { color: color-mix(in srgb, var(--svc) 62%, #ffffff); }
+.svc-tab:focus-visible { outline-offset: -5px; z-index: 3; }
+
+@media (hover: hover) {
+  .svc-tab[aria-selected="false"]:hover {
+    transform: translateY(5px) rotate(calc(var(--tilt) * 0.75));
+    transition-duration: 0.28s;
+  }
+  .svc-tab[aria-selected="false"]:hover .svc-tab-paper { background-color: #FFF6B8; }
+}
+
+.svc-tape {
+  position: absolute;
+  top: -16px;
+  z-index: 6;
+  width: 118px;
+  height: 30px;
+  background: rgba(255, 210, 63, 0.88);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+}
+
+.svc-tape-left { left: 7%; transform: rotate(-5deg); }
+.svc-tape-right { right: 7%; transform: rotate(4deg); }
+
+.svc-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 44px;
+}
+
+.svc-hint {
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1;
+  color: #111111;
+  transform: rotate(-2deg);
+}
+
+/* Ripping the old sheet in two */
+.svc-rip { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+
+.svc-half {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 10px 14px rgba(17, 17, 17, 0.28));
+}
+
+.svc-half-left { transform-origin: 40% 100%; animation: svc-rip-left 1s both; }
+.svc-half-right { transform-origin: 50% 100%; animation: svc-rip-right 1s both; }
+.svc-half .svc-page { position: absolute; inset: 0; }
+.svc-half-fibre { position: absolute; inset: 11px 0 0; background: #E4DFD3; }
+
+@keyframes svc-rip-left {
+  0% { transform: none; animation-timing-function: cubic-bezier(0.5, 0, 0.4, 1); }
+  38% { transform: translate(-1.5%, 0) rotate(-5deg); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5); }
+  78% { opacity: 1; }
+  100% { transform: translate(-34%, 46%) rotate(-24deg); opacity: 0; }
+}
+
+@keyframes svc-rip-right {
+  0% { transform: none; animation-timing-function: cubic-bezier(0.5, 0, 0.4, 1); }
+  38% { transform: translate(1.5%, 0) rotate(5.5deg); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5); }
+  78% { opacity: 1; }
+  100% { transform: translate(34%, 50%) rotate(27deg); opacity: 0; }
+}
+
+.svc-scrap {
+  position: absolute;
+  background: #F4F0E6;
+  clip-path: polygon(8% 20%, 46% 0, 92% 14%, 100% 62%, 66% 100%, 18% 88%, 0 54%);
+  animation: svc-scrap 0.85s cubic-bezier(0.2, 0.5, 0.6, 1) both;
+}
+
+.svc-scrap:nth-child(3n) { background: var(--svc); }
+
+@keyframes svc-scrap {
+  0% { opacity: 0; transform: none; }
+  12% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); }
+}
+
+/* Entrance of the notice, and of the content each time a new sheet comes on top */
+html.motion-ready .svc-stage .svc-back { transition: transform 0.95s var(--ease-out), translate 0.7s var(--ease-out), opacity 0.4s ease; }
+html.motion-ready .svc-stage:not(.is-in) .svc-back { transform: translate(-70px, 46px) rotate(-8deg); opacity: 0; }
+html.motion-ready .svc-stage .svc-pad { transition: transform 0.9s var(--ease-pop) 0.12s, opacity 0.35s ease 0.12s; }
+html.motion-ready .svc-stage:not(.is-in) .svc-pad { transform: translateY(90px) rotate(3.5deg); opacity: 0; }
+
+html.motion-ready .svc-stage.is-in .svc-page[data-active="true"] .svc-it { animation: svc-it-in 0.6s var(--ease-out) calc(0.24s + var(--d)) both; }
+html.motion-ready .svc-stage.is-in .svc-page[data-active="true"] .svc-stat::before { animation: svc-mark 0.55s var(--ease) 0.78s both; }
+html.motion-ready .svc-stage.is-in .svc-page[data-active="true"] .svc-photo { animation: svc-photo-in 0.75s var(--ease-pop) 0.2s backwards; }
+html.motion-ready .svc-stage.is-in .svc-page[data-active="true"] .svc-cutout img { animation: svc-pop-up 0.8s cubic-bezier(0.3, 1.3, 0.5, 1) 0.42s backwards; }
+html.motion-ready .svc-stage.is-in .svc-tab-paper { animation: svc-unroll 0.7s var(--ease-pop) calc(0.55s + var(--i) * 0.09s) backwards; }
+html.motion-ready .svc-stage.is-in .svc-blade-a { animation: svc-snip-a 0.3s ease-in-out 3; }
+html.motion-ready .svc-stage.is-in .svc-blade-b { animation: svc-snip-b 0.3s ease-in-out 3; }
+html.motion-ready .svc-stage.is-in[data-live="true"] .svc-tab[aria-selected="false"] .svc-tab-paper {
+  animation:
+    svc-unroll 0.7s var(--ease-pop) calc(0.55s + var(--i) * 0.09s) backwards,
+    svc-sway 3.6s ease-in-out calc(1.6s + var(--i) * 0.35s) infinite;
+}
+
+@keyframes svc-it-in { from { opacity: 0; transform: translateX(-22px); } }
+@keyframes svc-mark { from { transform: scaleX(0); } }
+@keyframes svc-photo-in { from { opacity: 0; transform: translateY(-46px) rotate(9deg) scale(1.08); } }
+@keyframes svc-pop-up { from { transform: translateY(104%) rotate(5deg); } }
+@keyframes svc-unroll { from { transform: rotateX(-92deg); } }
+@keyframes svc-sway { 0%, 100% { transform: none; } 50% { transform: rotateX(-13deg); } }
+@keyframes svc-snip-a { 50% { transform: rotate(19deg); } }
+@keyframes svc-snip-b { 50% { transform: rotate(-19deg); } }
 
 @media (max-width: 900px) {
-  .mat-note {
-    display: none;
-  }
-
-  .cutting-mat {
-    padding: 52px 12px 30px;
-  }
-
-  .cutting-mat-inner-border {
-    inset: 16px;
-  }
+  .svc-back { inset: -16px -10px 60px; }
+  .svc-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; }
+  .svc-media { order: -1; min-height: 0; height: clamp(250px, 66vw, 460px); overflow: visible; }
+  .svc-photo-move { left: 6%; top: 34px; width: 74%; }
+  .svc-cutout { right: 4px; width: 58%; height: 84%; }
+  .svc-text { padding: 0 22px 34px; }
+  .svc-head { border-bottom: 0; border-top: 2.5px solid #111111; padding: 12px 0 0; align-items: center; }
+  .svc-title { margin-top: 14px; }
+  .svc-shadow { bottom: 28px; }
+  .svc-photo .tape-strip { width: 52px; height: 18px; top: -9px; }
+  .svc-photo .tape-left { left: -17px; }
+  .svc-photo .tape-right { right: -17px; }
+  .svc-tape { width: 84px; height: 24px; top: -12px; }
+  .svc-scissors { padding-left: 4px; }
+  .svc-scissors svg { width: 34px; height: 25px; }
+  .svc-tab { height: 178px; }
+  .svc-tab-paper { flex-direction: column; justify-content: flex-start; gap: 8px; padding: 20px 4px 12px; }
+  .svc-tab-num { font-size: 24px; }
+  .svc-tab-name { flex: 1; min-height: 0; writing-mode: vertical-rl; font-size: 12px; line-height: 1.3; display: flex; align-items: flex-start; }
+  .svc-controls { margin-top: 40px; }
+  .svc-hint { font-size: 23px; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .svc-stage *, .svc-stage *::before { animation: none !important; transition: none !important; }
+}
+
+.lite .svc-tab-paper, .lite .svc-scrap { animation: none !important; }
+.lite .svc-scrap { display: none; }
 
 /* Skills paper sheets & MY CREW walking characters (#skills) */
 .skills-grid {
@@ -1164,15 +1499,6 @@ html.motion-ready [data-sticker].is-in {
   }
 }
 
-/* Item 9: Service cards pile-to-fan transition */
-.fcard[data-fan-anim="true"] {
-  transition: transform 0.8s var(--ease-pop);
-}
-
-.fcard[data-tilting="true"] {
-  transition: transform 0.08s linear !important;
-}
-
 /* Item 10: Skills crew pause off-screen (all viewports) + desktop walk-in */
 .skills-paused .crew-body,
 .skills-paused .crew-pose-a,
@@ -1322,11 +1648,6 @@ html.motion-ready .partners-rows:not(.is-in) .partners-row + .partners-row { tra
 .project-link > span:last-child { transition: transform 0.25s var(--ease-pop); }
 @media (hover: hover) { .project-link:hover > span:last-child { transform: translate(4px, -4px); } }
 
-/* Services: the front card breathes, so it is clear that it can be picked up */
-.fcard[data-front="true"] { animation: card-float 5s ease-in-out infinite; }
-.fcard[data-tilting="true"], .cutting-mat[data-fanned="false"] .fcard { animation: none; }
-@keyframes card-float { 50% { translate: 0 -7px; } }
-
 /* Achievements: the medals swing when the cards have landed, and again on hover */
 .aw-ic { transform-origin: 50% 4%; }
 html.motion-ready .aw-grid:not(.aw-wait) .aw-ic { animation: medal-swing 1.6s ease-out 0.45s both; }
@@ -1385,7 +1706,6 @@ html.motion-ready .aw-grid:not(.aw-wait) .aw-ic { animation: medal-swing 1.6s ea
   .folder,
   .folder-panel,
   .shot-frame,
-  .fcard,
   .crew-item,
   .shelf-book-slot {
     transition: none !important;
@@ -1421,7 +1741,6 @@ html.motion-ready .aw-grid:not(.aw-wait) .aw-ic { animation: medal-swing 1.6s ea
   .hero-star,
   .mobile-menu,
   .mobile-menu-link,
-  .fcard,
   .aw-ic,
   .journey-reader,
   .leaf-shade,
@@ -1435,4 +1754,4 @@ html.motion-ready .aw-grid:not(.aw-wait) .aw-ic { animation: medal-swing 1.6s ea
 /* Lite mode for low-power devices and Save-Data connections */
 .lite .fs-tw,.lite .fs-crown,.lite .fs-glide,.lite .fs-ring,.lite .fs-glint{animation:none!important}
 .lite .fs-ring,.lite .fs-spark:nth-of-type(even){display:none}
-.lite .char-bob,.lite .hero-star,.lite .fcard{animation:none!important}
+.lite .char-bob,.lite .hero-star{animation:none!important}
