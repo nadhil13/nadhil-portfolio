@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { achievements } from '../lib/portfolioData';
+import { isReducedMotion } from '../lib/motionLoop';
+import { InkStamp, StampTool } from './InkStamp';
 import { SplitTitle } from './SplitTitle';
 
 // AWARD CARDS: one die-cut sticker per item, drawn as inline SVG
@@ -63,6 +65,34 @@ export function AchievementsSection() {
     };
   }, []);
 
+  // The three stamped cards: each is stamped once, when it is on screen, and never two at a time
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof IntersectionObserver === 'undefined' || isReducedMotion()) return;
+    const timers: number[] = [];
+    let free = 0;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          io.unobserve(entry.target);
+          const now = performance.now();
+          const start = Math.max(now + 750, free);
+          free = start + 620;
+          timers.push(
+            window.setTimeout(() => entry.target.classList.add('is-stamped'), start - now)
+          );
+        }
+      },
+      { threshold: 0.6 }
+    );
+    list.querySelectorAll('.aw-doc').forEach((el) => io.observe(el));
+    return () => {
+      io.disconnect();
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }, []);
+
   return (
     <section
       id="achievements"
@@ -89,17 +119,38 @@ export function AchievementsSection() {
         {achievements.map((item, idx) => (
           <li
             key={item.title}
-            className="aw"
+            className={item.stamp ? 'aw aw-doc' : 'aw'}
             style={delaysCleared ? undefined : { transitionDelay: `${idx * 70}ms` }}
           >
-            <span
-              style={{ display: 'contents' }}
-              dangerouslySetInnerHTML={{ __html: awardIcon(item.title) }}
-            />
-            <div className="aw-tx">
-              <b>{item.title}</b>
-              <span>{item.detail}</span>
-            </div>
+            {item.stamp ? (
+              <>
+                <div className="aw-head">
+                  <span
+                    style={{ display: 'contents' }}
+                    dangerouslySetInnerHTML={{ __html: awardIcon(item.title) }}
+                  />
+                  <b>{item.title}</b>
+                </div>
+                <div className="aw-slip">
+                  <span>{item.detail}</span>
+                  <div className="aw-stamp" aria-hidden="true">
+                    <InkStamp id={idx} word={item.stamp.word} date={item.stamp.date} />
+                    <StampTool />
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <span
+                  style={{ display: 'contents' }}
+                  dangerouslySetInnerHTML={{ __html: awardIcon(item.title) }}
+                />
+                <div className="aw-tx">
+                  <b>{item.title}</b>
+                  <span>{item.detail}</span>
+                </div>
+              </>
+            )}
           </li>
         ))}
       </ul>

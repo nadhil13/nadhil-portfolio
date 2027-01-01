@@ -13,6 +13,7 @@ import { AchievementsSection } from './components/AchievementsSection';
 import { JourneySection, type FlatJourneyPhoto } from './components/JourneySection';
 import { FooterSection } from './components/FooterSection';
 import { ProjectModal } from './components/ProjectModal';
+import { ShowreelDialog } from './components/Showreel';
 import { PhotoLightbox } from './components/PhotoLightbox';
 import { heroRoles, type ProjectItem } from './lib/portfolioData';
 import { initMotionRoot } from './lib/motionLoop';
@@ -35,7 +36,11 @@ const Footer = memo(FooterSection);
 
 export default function App() {
   const [activeRoleIndex, setActiveRoleIndex] = useState(0);
-  const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
+  const [activeProject, setActiveProject] = useState<{
+    project: ProjectItem;
+    photo: HTMLElement | null;
+  } | null>(null);
+  const [reelOpen, setReelOpen] = useState(false);
   const [lightboxState, setLightboxState] = useState<{
     photos: FlatJourneyPhoto[];
     index: number | null;
@@ -64,7 +69,13 @@ export default function App() {
     setLightboxState((prev) => ({ ...prev, index }));
   }, []);
 
+  const handleOpenProject = useCallback(
+    (project: ProjectItem, photo: HTMLElement | null) => setActiveProject({ project, photo }),
+    []
+  );
   const handleCloseProject = useCallback(() => setActiveProject(null), []);
+  const handleOpenReel = useCallback(() => setReelOpen(true), []);
+  const handleCloseReel = useCallback(() => setReelOpen(false), []);
 
   const activeAccent = heroRoles[activeRoleIndex]?.color ?? '#E8392B';
 
@@ -84,7 +95,7 @@ export default function App() {
         <Band />
         <Hello />
         <Partners />
-        <Projects onOpenProject={setActiveProject} />
+        <Projects onOpenProject={handleOpenProject} onOpenReel={handleOpenReel} />
         <Services />
         <Testimonial />
         <Skills />
@@ -97,7 +108,12 @@ export default function App() {
       </main>
       <Footer />
 
-      <ProjectModal project={activeProject} onClose={handleCloseProject} />
+      <ProjectModal
+        project={activeProject?.project ?? null}
+        origin={activeProject?.photo ?? null}
+        onClose={handleCloseProject}
+      />
+      <ShowreelDialog open={reelOpen} onClose={handleCloseReel} />
       <PhotoLightbox
         photos={lightboxState.photos}
         currentIndex={lightboxState.index}

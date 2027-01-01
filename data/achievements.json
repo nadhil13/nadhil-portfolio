@@ -1,15 +1,27 @@
 [
   {
     "title": "Award for the Warehouse Material Return Application",
-    "detail": "PLN ULP Tabing, March 2026"
+    "detail": "PLN ULP Tabing, March 2026",
+    "stamp": {
+      "word": "AWARD",
+      "date": "MAR 2026"
+    }
   },
   {
     "title": "Google Student Ambassador, Class of 2025",
-    "detail": "Google · pool of 12,000 students · 2 events, 240 participants"
+    "detail": "Google · pool of 12,000 students · 2 events, 240 participants",
+    "stamp": {
+      "word": "SELECTED",
+      "date": "2025"
+    }
   },
   {
     "title": "1st Place, National Engineering Olympiad",
-    "detail": "Festival Olimpiade, University ID, September 2024"
+    "detail": "Festival Olimpiade, University ID, September 2024",
+    "stamp": {
+      "word": "1ST PLACE",
+      "date": "SEP 2024"
+    }
   },
   {
     "title": "2nd Place, National Mathematics Olympiad",

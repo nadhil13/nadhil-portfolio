@@ -22,8 +22,8 @@ export function useDialog<T extends HTMLElement>(open: boolean, onClose: () => v
 
     const items = () =>
       Array.from(
-        ref.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? []
-      ).filter((el) => el.offsetParent !== null);
+        ref.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), video[controls]') ?? []
+      ).filter((el) => el.getClientRects().length > 0);
     items()[0]?.focus({ preventScroll: true });
 
     const onKeyDown = (e: KeyboardEvent) => {

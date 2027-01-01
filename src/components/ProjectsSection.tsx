@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Pause, Play } from 'lucide-react';
 import { products, projects, type ProjectItem } from '../lib/portfolioData';
 import { computeFolderCoverScale } from '../lib/motion';
 import { isReducedMotion, observeOnce, registerMotionTask } from '../lib/motionLoop';
-import { SafeImage } from './SafeImage';
+import { toggleFilms, useFilmsPaused } from '../lib/films';
+import { ProjectFilm } from './ProjectFilm';
+import { ShowreelCard } from './Showreel';
 import { SplitTitle } from './SplitTitle';
 
 interface ProjectsSectionProps {
-  onOpenProject: (project: ProjectItem) => void;
+  onOpenProject: (project: ProjectItem, photo: HTMLElement | null) => void;
+  onOpenReel: () => void;
 }
 
 function getAspectRatio(ratio: string): string {
@@ -15,9 +19,13 @@ function getAspectRatio(ratio: string): string {
   return '16 / 10.5';
 }
 
-export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
+export function ProjectsSection({ onOpenProject, onOpenReel }: ProjectsSectionProps) {
   const folderRefs = useRef<(HTMLElement | null)[]>([]);
   const panelRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const photoRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const filmsPaused = useFilmsPaused();
+  // Folders up to this index lie under the next one: their films rest
+  const [coveredTo, setCoveredTo] = useState(-1);
   const [enteredMap, setEnteredMap] = useState<Record<number, boolean>>({});
 
   // Item 8: Desktop-only sticky folder cover scaling & darkening (tab stays readable)
@@ -27,6 +35,7 @@ export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
       if (frame.reduced || frame.mobile) {
         if (lastSig !== 'reset') {
           lastSig = 'reset';
+          setCoveredTo(-1);
           for (let i = 0; i < projects.length; i++) {
             const fEl = folderRefs.current[i];
             const pEl = panelRefs.current[i];
@@ -41,6 +50,12 @@ export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
       const sig = tops.map((t) => Math.round(t)).join(',');
       if (sig === lastSig) return;
       lastSig = sig;
+
+      let under = -1;
+      for (let i = 0; i < projects.length - 1; i++) {
+        if (tops[i + 1] - tops[i] < 220) under = i;
+      }
+      setCoveredTo(under);
 
       for (let i = 0; i < projects.length; i++) {
         const stickyTopI = 84 + i * 46;
@@ -94,7 +109,7 @@ export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
       className="sec relative mx-auto max-w-[1360px] px-[4vw] pt-[110px] pb-[90px]"
     >
       {/* Section Header */}
-      <div className="mb-16 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-16 flex flex-wrap items-end justify-between gap-x-4 gap-y-10">
         <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
           <SplitTitle
             text="PROJECTS"
@@ -108,6 +123,7 @@ export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
             things I&apos;ve built ✦
           </span>
         </div>
+        <ShowreelCard onOpen={onOpenReel} />
       </div>
 
       {/* Stacked Sticky Folders */}
@@ -212,7 +228,7 @@ export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
                 </div>
 
                 {/* RIGHT COLUMN: Taped Photo, Taped Empty Sheet, or Products Price Tickets */}
-                <div className="folder-media flex items-center justify-center">
+                <div className="folder-media flex flex-col items-center justify-center">
                   {project.show_products ? (
                     <div className="grid w-full grid-cols-2 gap-4">
                       {products.map((item) => (
@@ -239,10 +255,14 @@ export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
                       ))}
                     </div>
                   ) : (
+                    <>
                     <button
                       type="button"
-                      onClick={() => onOpenProject(project)}
-                      aria-label={`Open full preview of ${project.title}`}
+                      ref={(el) => {
+                        photoRefs.current[index] = el;
+                      }}
+                      onClick={(e) => onOpenProject(project, e.currentTarget)}
+                      aria-label={`Open the case study of ${project.title}`}
                       style={
                         {
                           '--tilt': `${project.tilt}deg`,
@@ -275,31 +295,30 @@ export function ProjectsSection({ onOpenProject }: ProjectsSectionProps) {
                         className={`tape-strip tape-right${isEntered ? ' is-in' : ''}`}
                       />
 
-                      {project.image ? (
-                        <div
-                          style={{ aspectRatio }}
-                          className="w-full overflow-hidden bg-[#E9E7E0]"
-                        >
-                          <SafeImage
-                            src={project.image}
-                            alt={project.image_alt || project.title}
-                            fallbackLabel={project.title}
-                            fallbackBg="#FFFFFF"
-                            style={{ objectPosition: project.image_focus || '50% 50%' }}
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                      ) : (
-                        <div
-                          style={{ aspectRatio }}
-                          className="paper-grid flex w-full items-center justify-center bg-white p-8 text-center text-[#111111]"
-                        >
-                          <span className="font-wide text-[28px] font-black uppercase leading-tight tracking-[-0.02em] md:text-[36px]">
-                            {project.title}
-                          </span>
-                        </div>
-                      )}
+                      <div style={{ aspectRatio }} className="w-full overflow-hidden bg-[#E9E7E0]">
+                        <ProjectFilm
+                          src={project.film}
+                          poster={project.poster}
+                          covered={index <= coveredTo}
+                          label={`Short film of ${project.title} in use, with sample data`}
+                        />
+                      </div>
                     </button>
+                    <div className="shot-bar">
+                      <button
+                        type="button"
+                        onClick={() => onOpenProject(project, photoRefs.current[index])}
+                        className="shot-open"
+                      >
+                        Read the case study
+                        <span aria-hidden="true">→</span>
+                      </button>
+                      <button type="button" onClick={toggleFilms} className="shot-pause">
+                        {filmsPaused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+                        {filmsPaused ? 'Play videos' : 'Pause videos'}
+                      </button>
+                    </div>
+                    </>
                   )}
                 </div>
               </div>

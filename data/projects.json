@@ -28,7 +28,42 @@
     "background": "#2F5BEA",
     "text_color": "#FFFFFF",
     "highlight": "#FFD54A",
-    "tilt": 2
+    "tilt": 2,
+    "film": "/media/projects/performa.mp4",
+    "poster": "/media/projects/performa.webp",
+    "case": {
+      "live_url": "https://iku-kpi.vercel.app/",
+      "problem": "KPI reporting at Institut Teknologi PLN started from Excel files. Targets, results, formulas and evidence sat in separate places and had to be checked by hand.",
+      "my_role": "I designed and built it during my internship at the Planning and Development Centre (PRP), from September to December 2026.",
+      "steps": [
+        {
+          "title": "Enter",
+          "text": "Each work unit sees only its own indicators. The score is calculated while they type."
+        },
+        {
+          "title": "Submit",
+          "text": "Evidence goes with the indicator it proves, then the whole report is sent for review."
+        },
+        {
+          "title": "Review",
+          "text": "The administrator checks each line, then approves it or sends it back with a note."
+        },
+        {
+          "title": "Lock",
+          "text": "An approved report is locked. Every step is kept in an audit trail that shows if an entry was changed."
+        }
+      ],
+      "result": "30 indicators and 22 work units now fit in one system, with PDF and Excel reports.",
+      "result_note": "The public pages are online. The system itself is at the evaluation stage.",
+      "tech": [
+        "React",
+        "Vite",
+        "Node.js",
+        "SQLite",
+        "Server-Sent Events"
+      ],
+      "evidence": ""
+    }
   },
   {
     "title": "Warehouse Material Return",
@@ -59,7 +94,41 @@
     "background": "#141414",
     "text_color": "#F1F0EC",
     "highlight": "#8EE59B",
-    "tilt": -2
+    "tilt": -2,
+    "film": "/media/projects/warehouse.mp4",
+    "poster": "/media/projects/warehouse.webp",
+    "case": {
+      "live_url": "",
+      "problem": "Material returned to the PLN ULP Tabing warehouse was recorded by hand. Finding an item, or who had verified it, was slow.",
+      "my_role": "I built it during my internship at the unit in Padang, in February 2026.",
+      "steps": [
+        {
+          "title": "Record",
+          "text": "Staff pick the material from a catalog of 3,233 items, then add quantity, condition, rack and photos."
+        },
+        {
+          "title": "Wait",
+          "text": "Every new item starts as pending, so nothing enters the stock unchecked."
+        },
+        {
+          "title": "Verify",
+          "text": "A verifier approves the item, or rejects it with a note."
+        },
+        {
+          "title": "Report",
+          "text": "Approved items go to the inventory and to PDF and Excel reports."
+        }
+      ],
+      "result": "PLN ULP Tabing gave the app an award in March 2026.",
+      "result_note": "It runs in a browser and on Android, with separate screens for staff, verifiers and administrators.",
+      "tech": [
+        "React",
+        "TypeScript",
+        "Firebase",
+        "Capacitor"
+      ],
+      "evidence": "/media/projects/pln-award.jpg"
+    }
   },
   {
     "title": "GridForecast",
@@ -90,7 +159,41 @@
     "background": "#FFD54A",
     "text_color": "#111111",
     "highlight": "#B3261E",
-    "tilt": 2
+    "tilt": 2,
+    "film": "/media/projects/gridforecast.mp4",
+    "poster": "/media/projects/gridforecast.webp",
+    "case": {
+      "live_url": "https://grid-forecast.vercel.app/",
+      "problem": "A trained model is hard to try when it stays in a Python script. This project puts two small ones in an interface that anyone can open.",
+      "my_role": "A personal learning project: I made the data, trained the models and built the interface.",
+      "steps": [
+        {
+          "title": "Simulate",
+          "text": "Python creates yearly electricity data for 1990 to 2024."
+        },
+        {
+          "title": "Train",
+          "text": "Linear regression and SVR learn the trend with scikit-learn."
+        },
+        {
+          "title": "Move",
+          "text": "The trained coefficients go into the web app, so a prediction needs no Python server."
+        },
+        {
+          "title": "Compare",
+          "text": "Pick a year up to 2050, switch models, and read the chart, table and carbon estimate."
+        }
+      ],
+      "result": "For 2050, the two models give 539.49 and 537.85 TWh.",
+      "result_note": "The data is simulated, so this is a study of the method and not an official forecast.",
+      "tech": [
+        "Python",
+        "scikit-learn",
+        "Next.js",
+        "TypeScript"
+      ],
+      "evidence": ""
+    }
   },
   {
     "title": "Sistem Pakar Listrik",
@@ -121,7 +224,41 @@
     "background": "#157A40",
     "text_color": "#FFFFFF",
     "highlight": "#FFD54A",
-    "tilt": -2
+    "tilt": -2,
+    "film": "/media/projects/sistem-pakar-listrik.mp4",
+    "poster": "/media/projects/sistem-pakar-listrik.webp",
+    "case": {
+      "live_url": "https://sistem-pakar-listrik.vercel.app/",
+      "problem": "An electricity bill shows one total. It does not say which appliance caused it.",
+      "my_role": "I built the fuzzy logic engine and the interface.",
+      "steps": [
+        {
+          "title": "Input",
+          "text": "Enter an appliance with its power, its daily hours and the ideal hours."
+        },
+        {
+          "title": "Score",
+          "text": "Nine Sugeno fuzzy rules turn those numbers into a waste score from 0 to 100."
+        },
+        {
+          "title": "Explain",
+          "text": "All five calculation steps open on screen, so the score can be checked by hand."
+        },
+        {
+          "title": "Save",
+          "text": "A simulation shows the cost when the daily hours go down."
+        }
+      ],
+      "result": "Every score comes with its full calculation, its monthly cost and a tip.",
+      "result_note": "The interface is in Indonesian and uses PLN tariff groups.",
+      "tech": [
+        "React",
+        "Vite",
+        "Recharts",
+        "Fuzzy Sugeno"
+      ],
+      "evidence": ""
+    }
   },
   {
     "title": "BakeryStore",
@@ -152,7 +289,41 @@
     "background": "#C2306F",
     "text_color": "#FFFFFF",
     "highlight": "#FFE27A",
-    "tilt": 2
+    "tilt": 2,
+    "film": "/media/projects/bakerystore.mp4",
+    "poster": "/media/projects/bakerystore.webp",
+    "case": {
+      "live_url": "https://bakerystore-gules.vercel.app/",
+      "problem": "A small bakery uses one product list in two places: a page for customers and a stock list for the owner. Kept apart, they stop matching.",
+      "my_role": "I built the public catalog, the admin dashboard and the database behind both.",
+      "steps": [
+        {
+          "title": "Browse",
+          "text": "Customers search the catalog and see what is available."
+        },
+        {
+          "title": "Alert",
+          "text": "Products below 15 in stock are marked for the owner."
+        },
+        {
+          "title": "Update",
+          "text": "The owner signs in and changes the stock once."
+        },
+        {
+          "title": "Sync",
+          "text": "The catalog shows the new stock without a page reload."
+        }
+      ],
+      "result": "One live product list serves both the customer and the owner.",
+      "result_note": "It comes with 208 sample products, and exports to CSV and PDF.",
+      "tech": [
+        "React",
+        "Vite",
+        "Tailwind CSS",
+        "Firebase"
+      ],
+      "evidence": ""
+    }
   },
   {
     "title": "Pamantiak Web",
@@ -183,6 +354,40 @@
     "background": "#0B5C8E",
     "text_color": "#FFFFFF",
     "highlight": "#FFD54A",
-    "tilt": -2
+    "tilt": -2,
+    "film": "/media/projects/pamantiak.mp4",
+    "poster": "/media/projects/pamantiak.webp",
+    "case": {
+      "live_url": "https://pamantiak-smanju.vercel.app/",
+      "problem": "Four class years of SMAN 7 Padang planned one reunion. They needed one place for the details and one way to register.",
+      "my_role": "I built the event page, the registration form and the committee dashboard.",
+      "steps": [
+        {
+          "title": "Read",
+          "text": "The page gives the schedule, location, fee and contacts."
+        },
+        {
+          "title": "Register",
+          "text": "The form checks name, class year and phone number before it is sent."
+        },
+        {
+          "title": "Follow",
+          "text": "The committee sees each registration arrive, with totals for every class year."
+        },
+        {
+          "title": "Export",
+          "text": "The attendee list goes out as PDF or Excel for the event days."
+        }
+      ],
+      "result": "It was built for the reunion on 5 and 6 September 2026.",
+      "result_note": "Only committee accounts can open attendee data. The database rules enforce this on the server.",
+      "tech": [
+        "Next.js",
+        "TypeScript",
+        "Firebase",
+        "Cloudinary"
+      ],
+      "evidence": ""
+    }
   }
 ]

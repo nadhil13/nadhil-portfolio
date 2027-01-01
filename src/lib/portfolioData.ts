@@ -55,6 +55,18 @@ export interface ProjectPoint {
   text: string;
 }
 
+export interface ProjectCase {
+  live_url: string;
+  problem: string;
+  my_role: string;
+  steps: Array<{ title: string; text: string }>;
+  result: string;
+  result_note: string;
+  tech: string[];
+  /** Photo that proves the result, or an empty string */
+  evidence: string;
+}
+
 export interface ProjectItem {
   title: string;
   period: string;
@@ -72,6 +84,10 @@ export interface ProjectItem {
   text_color: string;
   highlight: string;
   tilt: number;
+  /** Short silent loop made from the real app with sample data */
+  film: string;
+  poster: string;
+  case: ProjectCase;
 }
 
 export interface JourneyPhoto {
@@ -126,6 +142,8 @@ export interface SkillRole {
 export interface AchievementItem {
   title: string;
   detail: string;
+  /** The first three cards get an ink stamp with these two lines */
+  stamp?: { word: string; date: string };
 }
 
 export interface ContactLink {

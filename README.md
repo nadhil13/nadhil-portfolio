@@ -27,7 +27,10 @@ My personal portfolio: projects, awards, experience and a year-by-year scrapbook
 ## Features
 
 - **Four role views:** the home section changes its photo, color and summary for software, data and AI, QA, and product roles
-- **Project cards:** six projects, each with its role, period, results and link
+- **Project cards:** six projects, each with a short silent film of the real app running on sample data
+- **Case studies:** the taped photo leaves its folder and the paper unfolds into the problem, my part, how it works and the result
+- **Showreel:** 30 seconds in a wide and a vertical cut
+- **Achievements:** the first three cards are stamped with ink when they come into view
 - **Journey scrapbooks:** one book per year, with pages that turn and photos that open in full size
 - **Lighter motion where needed:** effects are reduced on weaker devices and when the visitor prefers reduced motion
 - **Keyboard support:** dialogs keep focus inside and close with Escape
